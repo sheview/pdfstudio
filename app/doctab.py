@@ -1,6 +1,8 @@
 """แท็บเอกสาร 1 ไฟล์: ภาพย่อ + ตัวแสดงผล + การแก้ไขทั้งหมดของเอกสารนั้น"""
 from __future__ import annotations
 
+from .i18n import tr
+
 import dataclasses
 from pathlib import Path
 from typing import Callable
@@ -77,7 +79,7 @@ class DocTab(QWidget):
         tv = QVBoxLayout(self.thumb_panel)
         tv.setContentsMargins(0, 0, 0, 0)
         tv.setSpacing(0)
-        title = QLabel("หน้าเอกสาร")
+        title = QLabel(tr('หน้าเอกสาร'))
         title.setObjectName("PanelTitle")
         tv.addWidget(title)
         self.thumbs = ThumbList()
@@ -275,7 +277,7 @@ class DocTab(QWidget):
         except Exception as e:
             self._suppress = False
             self.model.revert()
-            QMessageBox.warning(self.window(), "ทำรายการไม่สำเร็จ", str(e))
+            QMessageBox.warning(self.window(), tr('ทำรายการไม่สำเร็จ'), str(e))
             return False
         self._suppress = False
         if pages is None:
@@ -295,7 +297,7 @@ class DocTab(QWidget):
         rect = self._rect(r)
         doc = self.model.doc
         if tool == Tool.TEXT:
-            dlg = TextDialog(self.window(), "ใส่ข้อความ", "", self.win.text_style_copy())
+            dlg = TextDialog(self.window(), tr('ใส่ข้อความ'), "", self.win.text_style_copy())
             if dlg.exec() != TextDialog.DialogCode.Accepted:
                 return
             text, style = dlg.text_value(), dlg.style_value()
@@ -306,20 +308,20 @@ class DocTab(QWidget):
                 obj = objmod.make_text(page, x, r.y(), min(r.width(), max(pw - x, 40.0)), text, style)
                 self.add_object(obj)
                 self.win.set_tool(Tool.SELECT)
-                self.message.emit("วางข้อความแล้ว — ลากเพื่อย้าย • ลากมุมเพื่อย่อ/ขยาย • ดับเบิลคลิกเพื่อแก้ไข • กด Delete เพื่อลบ")
+                self.message.emit(tr('วางข้อความแล้ว — ลากเพื่อย้าย • ลากมุมเพื่อย่อ/ขยาย • ดับเบิลคลิกเพื่อแก้ไข • กด Delete เพื่อลบ'))
         elif tool == Tool.EDIT_TEXT:
             probe = ops.probe_text(doc[page], rect)
             if not probe.text.strip():
                 QMessageBox.information(
-                    self.window(), "ไม่พบข้อความ",
-                    "ไม่พบข้อความเดิมในกรอบที่ลาก\n\nถ้าเอกสารเป็นภาพสแกน ให้ใช้ “ลบ/ปิดทับ” ลบของเดิม แล้ว “ใส่ข้อความ” พิมพ์ใหม่แทน",
+                    self.window(), tr('ไม่พบข้อความ'),
+                    tr('ไม่พบข้อความเดิมในกรอบที่ลาก\n\nถ้าเอกสารเป็นภาพสแกน ให้ใช้ “ลบ/ปิดทับ” ลบของเดิม แล้ว “ใส่ข้อความ” พิมพ์ใหม่แทน'),
                 )
                 return
             base = self.win.text_style_copy()
             style = TextStyle(family=base.family or default_thai_font(), size=probe.size, color=probe.color,
                               bold=probe.bold, italic=probe.italic)
-            dlg = TextDialog(self.window(), "แก้ไขข้อความเดิม", probe.text, style, deletable=True,
-                             sub="ข้อความเดิมจะถูกแทนที่ด้วยกล่องข้อความใหม่ (ย้าย/แก้ต่อได้) • ปล่อยว่างหรือกด “ลบข้อความนี้” เพื่อลบ")
+            dlg = TextDialog(self.window(), tr('แก้ไขข้อความเดิม'), probe.text, style, deletable=True,
+                             sub=tr('ข้อความเดิมจะถูกแทนที่ด้วยกล่องข้อความใหม่ (ย้าย/แก้ต่อได้) • ปล่อยว่างหรือกด “ลบข้อความนี้” เพื่อลบ'))
             if dlg.exec() != TextDialog.DialogCode.Accepted:
                 return
             new, nstyle = dlg.text_value(), dlg.style_value()
@@ -327,7 +329,7 @@ class DocTab(QWidget):
             fill = ops.background_color(doc[page], area)
             if dlg.deleted or not new.strip():
                 if self._apply(lambda d: ops.redact_area(d[page], area, fill), [page]):
-                    self.message.emit("ลบข้อความเดิมแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)")
+                    self.message.emit(tr('ลบข้อความเดิมแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)'))
                 return
             self.win.remember_text_style(nstyle)
             pw = self.view.sizes[page][0]
@@ -342,7 +344,7 @@ class DocTab(QWidget):
 
             if self._apply(run, [page]):
                 self.view.select_object(obj.uid)
-                self.message.emit("แก้ข้อความแล้ว — ลากย้าย/ดับเบิลคลิกแก้ต่อได้ กด Delete เพื่อลบ")
+                self.message.emit(tr('แก้ข้อความแล้ว — ลากย้าย/ดับเบิลคลิกแก้ต่อได้ กด Delete เพื่อลบ'))
         elif tool == Tool.IMAGE:
             dlg = SignatureDialog(self.window(), self.win.start_dir())
             if dlg.exec() == SignatureDialog.DialogCode.Accepted and dlg.chosen:
@@ -350,7 +352,7 @@ class DocTab(QWidget):
                     data = Path(dlg.chosen).read_bytes()
                     iw, ih = objmod.image_size(data)
                     if iw <= 0:
-                        raise ValueError("อ่านไฟล์รูปภาพไม่ได้")
+                        raise ValueError(tr('อ่านไฟล์รูปภาพไม่ได้'))
                     pw, ph = self.view.sizes[page]
                     if r.width() < 20 and r.height() < 20:       # คลิกเฉยๆ → ขนาดมาตรฐาน กึ่งกลางที่จุดคลิก
                         width = min(180.0, pw * 0.35)
@@ -358,11 +360,11 @@ class DocTab(QWidget):
                         width = min(r.width(), r.height() * iw / ih)
                     obj = objmod.make_image(page, data, r.center().x(), r.center().y(), width, (pw, ph))
                 except Exception as e:
-                    QMessageBox.warning(self.window(), "ใส่รูปไม่สำเร็จ", str(e))
+                    QMessageBox.warning(self.window(), tr('ใส่รูปไม่สำเร็จ'), str(e))
                     return
                 self.add_object(obj)
                 self.win.set_tool(Tool.SELECT)
-                self.message.emit("วางรูปแล้ว — ลากเพื่อย้าย • ลากมุมเพื่อปรับขนาด (กด Shift = ยืดอิสระ) • กด Delete เพื่อลบ")
+                self.message.emit(tr('วางรูปแล้ว — ลากเพื่อย้าย • ลากมุมเพื่อปรับขนาด (กด Shift = ยืดอิสระ) • กด Delete เพื่อลบ'))
         elif tool == Tool.ERASE:
             fill = ops.background_color(doc[page], rect)
             self._apply(lambda d: ops.redact_area(d[page], rect, fill), [page], flatten={page})
@@ -389,7 +391,7 @@ class DocTab(QWidget):
         if self.view.has_selection():
             self.on_markup(kind)
         else:
-            self.message.emit("เลือกข้อความก่อน (ลากเมาส์คลุมข้อความด้วยเครื่องมือ “เลือก”)")
+            self.message.emit(tr('เลือกข้อความก่อน (ลากเมาส์คลุมข้อความด้วยเครื่องมือ “เลือก”)'))
 
     # ───────────────────────── ลายน้ำ ─────────────────────────
     def add_watermark(self) -> None:
@@ -399,7 +401,7 @@ class DocTab(QWidget):
             return
         pages, kw = dlg.pages(), dlg.kwargs()
         if self._apply(lambda d: ops.add_watermark(d, pages, **kw), pages):
-            self.message.emit(f"ใส่ลายน้ำแล้ว {len(pages)} หน้า (ย้อนกลับได้ด้วย Ctrl+Z)")
+            self.message.emit(tr('ใส่ลายน้ำแล้ว {0} หน้า (ย้อนกลับได้ด้วย Ctrl+Z)').format((len(pages))))
 
     # ───────────────────────── วัตถุลอย (รูป / ข้อความ) ─────────────────────────
     OBJ_MIME = "application/x-pdfgovernix-object"
@@ -441,15 +443,15 @@ class DocTab(QWidget):
         self.model.objects = [q for q in self.model.objects if q.uid not in gone]
         self.view.select_object(None)
         self._commit_objects(sorted({o.page for o in objs}))
-        self.message.emit(f"ลบ {len(objs)} รายการแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)" if len(objs) > 1
-                          else "ลบแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)")
+        self.message.emit(tr('ลบ {0} รายการแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)').format((len(objs))) if len(objs) > 1
+                          else tr('ลบแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)'))
 
     def edit_object(self, uid: int | None = None) -> None:
         o = self.model.find_object(uid) if uid is not None else self.selected_object()
         if o is None or not o.is_text:
             return
-        dlg = TextDialog(self.window(), "แก้ไขข้อความ", o.text, dataclasses.replace(o.style), deletable=True,
-                         sub="ปรับข้อความ ฟอนต์ ขนาด สี ได้ — ตำแหน่งและความกว้างเดิมจะคงไว้")
+        dlg = TextDialog(self.window(), tr('แก้ไขข้อความ'), o.text, dataclasses.replace(o.style), deletable=True,
+                         sub=tr('ปรับข้อความ ฟอนต์ ขนาด สี ได้ — ตำแหน่งและความกว้างเดิมจะคงไว้'))
         if dlg.exec() != TextDialog.DialogCode.Accepted:
             return
         text, style = dlg.text_value(), dlg.style_value()
@@ -479,7 +481,7 @@ class DocTab(QWidget):
         self.model.objects.extend(new)
         self._commit_objects([page])
         self.view.select_objects([o.uid for o in new])
-        self.message.emit("วาง QR Code แล้ว — ลากย้าย/ย่อขยายได้ (ลองสแกนด้วยมือถือก่อนแจกลูกค้า)")
+        self.message.emit(tr('วาง QR Code แล้ว — ลากย้าย/ย่อขยายได้ (ลองสแกนด้วยมือถือก่อนแจกลูกค้า)'))
 
     def insert_png(self, data: bytes) -> None:
         """วางรูป (เช่น ตารางงวดเงิน) กลางส่วนที่มองเห็นของหน้าปัจจุบัน"""
@@ -535,10 +537,23 @@ class DocTab(QWidget):
         self._commit_objects([o.page])
         self.view.select_object(o.uid)
 
+    def tilt_object(self, delta: float | None) -> None:
+        """เอียงรูปที่เลือกทีละ delta องศา (ตามเข็ม) — delta=None คือปรับให้ตรง"""
+        o = self._selected_image()
+        if o is None:
+            self.message.emit(tr('เลือกรูปก่อน แล้วค่อยเอียงรูป'))
+            return
+        o.angle = 0.0 if delta is None else round(((o.angle + delta + 180.0) % 360.0) - 180.0, 2)
+        self._commit_objects([o.page])
+        self.view.select_object(o.uid)
+
     def crop_object(self) -> None:
         o = self._selected_image()
         if o is None:
-            self.message.emit("เลือกรูปก่อน แล้วค่อยกดครอป")
+            self.message.emit(tr('เลือกรูปก่อน แล้วค่อยกดครอป'))
+            return
+        if o.angle:
+            self.message.emit(tr('รูปกำลังเอียงอยู่ — กด “ปรับรูปให้ตรง” ก่อน แล้วค่อยครอป'))
             return
         dlg = CropDialog(self.window(), o.data)
         if dlg.exec() != CropDialog.DialogCode.Accepted:
@@ -546,15 +561,15 @@ class DocTab(QWidget):
         try:
             data, real = imagetools.crop_image(o.data, dlg.fractions())
         except Exception as e:
-            QMessageBox.warning(self.window(), "ครอปรูป", str(e))
+            QMessageBox.warning(self.window(), tr('ครอปรูป'), str(e))
             return
         self._apply_image_edit(o, data, real)
-        self.message.emit("ครอปรูปแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)")
+        self.message.emit(tr('ครอปรูปแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)'))
 
     def remove_bg_object(self) -> None:
         o = self._selected_image()
         if o is None:
-            self.message.emit("เลือกรูปก่อน แล้วค่อยกดลบพื้นหลัง")
+            self.message.emit(tr('เลือกรูปก่อน แล้วค่อยกดลบพื้นหลัง'))
             return
         dlg = RemoveBgDialog(self.window(), o.data)
         if dlg.exec() != RemoveBgDialog.DialogCode.Accepted:
@@ -562,10 +577,10 @@ class DocTab(QWidget):
         try:
             data, frac = dlg.result()
         except Exception as e:
-            QMessageBox.warning(self.window(), "ลบพื้นหลัง", str(e))
+            QMessageBox.warning(self.window(), tr('ลบพื้นหลัง'), str(e))
             return
         self._apply_image_edit(o, data, frac)
-        self.message.emit("ลบพื้นหลังแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)")
+        self.message.emit(tr('ลบพื้นหลังแล้ว (กด Ctrl+Z เพื่อย้อนกลับ)'))
 
     def _clone_near(self, o: objmod.FloatObj) -> objmod.FloatObj:
         c = o.clone(new_uid=True)
@@ -599,8 +614,8 @@ class DocTab(QWidget):
             if not img.isNull():
                 md.setImageData(img)
         QGuiApplication.clipboard().setMimeData(md)
-        self.message.emit(f"คัดลอก {len(objs)} รายการแล้ว — กด Ctrl+V เพื่อวาง" if len(objs) > 1
-                          else "คัดลอกแล้ว — กด Ctrl+V เพื่อวาง")
+        self.message.emit(tr('คัดลอก {0} รายการแล้ว — กด Ctrl+V เพื่อวาง').format((len(objs))) if len(objs) > 1
+                          else tr('คัดลอกแล้ว — กด Ctrl+V เพื่อวาง'))
         return True
 
     def paste_object(self) -> None:
@@ -648,13 +663,13 @@ class DocTab(QWidget):
                 o.y = min(max(c.y() - o.h / 2, 0.0), max(ph - o.h, 0.0))
                 new = [o]
         if not new:
-            self.message.emit("ไม่มีรูปหรือข้อความในคลิปบอร์ดให้วาง")
+            self.message.emit(tr('ไม่มีรูปหรือข้อความในคลิปบอร์ดให้วาง'))
             return
         self.model.objects.extend(new)
         self._commit_objects([page])
         self.view.select_objects([o.uid for o in new])
         if len(new) > 1:
-            self.message.emit(f"วาง {len(new)} รายการแล้ว")
+            self.message.emit(tr('วาง {0} รายการแล้ว').format((len(new))))
 
     def reorder_object(self, front: bool) -> None:
         objs = self.selected_objects()
@@ -673,11 +688,14 @@ class DocTab(QWidget):
             return
         m = QMenu(self)
         if o.is_text and len(self.selected_objects()) <= 1:
-            m.addAction("แก้ไขข้อความ…", lambda: self.edit_object(uid))
+            m.addAction(tr('แก้ไขข้อความ…'), lambda: self.edit_object(uid))
             m.addSeparator()
         if not o.is_text and len(self.selected_objects()) <= 1:
             m.addAction(w.act_img_crop)
             m.addAction(w.act_img_removebg)
+            m.addAction(w.act_img_tilt_l)
+            m.addAction(w.act_img_tilt_r)
+            m.addAction(w.act_img_straight)
             m.addSeparator()
         for a in (w.act_copy, w.act_paste, w.act_obj_dup, w.act_obj_front, w.act_obj_back):
             m.addAction(a)
@@ -693,10 +711,10 @@ class DocTab(QWidget):
     def delete_pages(self) -> None:
         pages = self.selected_pages()
         if len(pages) >= self.model.page_count:
-            QMessageBox.information(self.window(), "ลบหน้า", "ลบทุกหน้าไม่ได้ — เอกสารต้องมีอย่างน้อย 1 หน้า")
+            QMessageBox.information(self.window(), tr('ลบหน้า'), tr('ลบทุกหน้าไม่ได้ — เอกสารต้องมีอย่างน้อย 1 หน้า'))
             return
-        label = f"หน้า {pages[0] + 1}" if len(pages) == 1 else f"{len(pages)} หน้า ({', '.join(str(p + 1) for p in pages[:8])}{'…' if len(pages) > 8 else ''})"
-        if QMessageBox.question(self.window(), "ลบหน้า", f"ต้องการลบ {label} ใช่หรือไม่?\n(ย้อนกลับได้ด้วย Ctrl+Z)") != QMessageBox.StandardButton.Yes:
+        label = tr('หน้า {0}').format((pages[0] + 1)) if len(pages) == 1 else tr('{0} หน้า ({1}{2})').format((len(pages)), (', '.join(str(p + 1) for p in pages[:8])), ('…' if len(pages) > 8 else ''))
+        if QMessageBox.question(self.window(), tr('ลบหน้า'), tr('ต้องการลบ {0} ใช่หรือไม่?\n(ย้อนกลับได้ด้วย Ctrl+Z)').format((label))) != QMessageBox.StandardButton.Yes:
             return
         nxt = min(pages[0], self.model.page_count - len(pages) - 1)
         n = self.model.page_count
@@ -771,31 +789,31 @@ class DocTab(QWidget):
         if dlg.exec() != SplitDialog.DialogCode.Accepted:
             return
         pages, each = dlg.values()
-        base = Path(self.model.path).stem if self.model.path else "เอกสาร"
+        base = Path(self.model.path).stem if self.model.path else tr('เอกสาร')
         start = str(Path(self.model.path).parent) if self.model.path else self.win.start_dir()
         try:
             if each:
-                folder = QFileDialog.getExistingDirectory(self.window(), "เลือกโฟลเดอร์ปลายทาง", start)
+                folder = QFileDialog.getExistingDirectory(self.window(), tr('เลือกโฟลเดอร์ปลายทาง'), start)
                 if not folder:
                     return
                 width = len(str(n))
                 with self.model.baked() as src:
                     for p in pages:
-                        ops.extract_pages(src, [p], Path(folder) / f"{base}_หน้า{p + 1:0{width}d}.pdf")
-                self.message.emit(f"แยกเป็น {len(pages)} ไฟล์แล้วที่ {folder}")
+                        ops.extract_pages(src, [p], Path(folder) / f"{base}_{tr('หน้า')}{p + 1:0{width}d}.pdf")
+                self.message.emit(tr('แยกเป็น {0} ไฟล์แล้วที่ {1}').format((len(pages)), (folder)))
             else:
-                out, _ = QFileDialog.getSaveFileName(self.window(), "บันทึกหน้าที่แยก", str(Path(start) / f"{base}_แยก.pdf"), "PDF (*.pdf)")
+                out, _ = QFileDialog.getSaveFileName(self.window(), tr('บันทึกหน้าที่แยก'), str(Path(start) / tr('{0}_แยก.pdf').format((base))), "PDF (*.pdf)")
                 if not out:
                     return
                 if not out.lower().endswith(".pdf"):
                     out += ".pdf"
                 with self.model.baked() as src:
                     ops.extract_pages(src, pages, out)
-                self.message.emit(f"บันทึก {len(pages)} หน้าไปที่ {out}")
-                if QMessageBox.question(self.window(), "แยกหน้าเสร็จแล้ว", "ต้องการเปิดไฟล์ที่แยกออกมาเลยหรือไม่?") == QMessageBox.StandardButton.Yes:
+                self.message.emit(tr('บันทึก {0} หน้าไปที่ {1}').format((len(pages)), (out)))
+                if QMessageBox.question(self.window(), tr('แยกหน้าเสร็จแล้ว'), tr('ต้องการเปิดไฟล์ที่แยกออกมาเลยหรือไม่?')) == QMessageBox.StandardButton.Yes:
                     self.win.open_files([out])
         except Exception as e:
-            QMessageBox.critical(self.window(), "แยกหน้าไม่สำเร็จ", str(e))
+            QMessageBox.critical(self.window(), tr('แยกหน้าไม่สำเร็จ'), str(e))
 
     def export_images(self) -> None:
         n = self.model.page_count
@@ -805,19 +823,19 @@ class DocTab(QWidget):
             return
         pages, fmt, dpi = dlg.values()
         start = str(Path(self.model.path).parent) if self.model.path else self.win.start_dir()
-        folder = QFileDialog.getExistingDirectory(self.window(), "เลือกโฟลเดอร์ปลายทาง", start)
+        folder = QFileDialog.getExistingDirectory(self.window(), tr('เลือกโฟลเดอร์ปลายทาง'), start)
         if not folder:
             return
-        base = Path(self.model.path).stem if self.model.path else "เอกสาร"
+        base = Path(self.model.path).stem if self.model.path else tr('เอกสาร')
         width = len(str(n))
         try:
             with self.model.baked() as src:
                 for p in pages:
                     pix = src[p].get_pixmap(dpi=dpi, alpha=False)
-                    pix.save(str(Path(folder) / f"{base}_หน้า{p + 1:0{width}d}.{fmt}"))
-            self.message.emit(f"ส่งออก {len(pages)} รูปไปที่ {folder}")
+                    pix.save(str(Path(folder) / f"{base}_{tr('หน้า')}{p + 1:0{width}d}.{fmt}"))
+            self.message.emit(tr('ส่งออก {0} รูปไปที่ {1}').format((len(pages)), (folder)))
         except Exception as e:
-            QMessageBox.critical(self.window(), "ส่งออกไม่สำเร็จ", str(e))
+            QMessageBox.critical(self.window(), tr('ส่งออกไม่สำเร็จ'), str(e))
 
     # ───────────────────────── ค้นหา ─────────────────────────
     def open_search(self) -> None:
@@ -887,11 +905,11 @@ class DocTab(QWidget):
             return self.save_as()
         return self._save_to(None)
 
-    SAVE_FILTERS = "PDF (*.pdf);;Word (*.docx);;รูปภาพ JPEG (*.jpg *.jpeg)"
+    SAVE_FILTERS = tr('PDF (*.pdf);;Word (*.docx);;รูปภาพ JPEG (*.jpg *.jpeg)')
 
     def save_as(self) -> bool:
-        base = Path(self.model.path).with_suffix("") if self.model.path else Path(self.win.start_dir()) / "เอกสารใหม่"
-        out, flt = QFileDialog.getSaveFileName(self.window(), "บันทึกเป็น", str(base) + ".pdf", self.SAVE_FILTERS)
+        base = Path(self.model.path).with_suffix("") if self.model.path else Path(self.win.start_dir()) / tr('เอกสารใหม่')
+        out, flt = QFileDialog.getSaveFileName(self.window(), tr('บันทึกเป็น'), str(base) + ".pdf", self.SAVE_FILTERS)
         if not out:
             return False
         ext = Path(out).suffix.lower()
@@ -919,9 +937,9 @@ class DocTab(QWidget):
                 files = exporters.export_jpeg(d, out, v["pages"], v["dpi"], v["quality"],
                                               progress=lambda n, t: QApplication.processEvents())
         except Exception as e:
-            QMessageBox.critical(self.window(), "บันทึกเป็นรูปไม่สำเร็จ", str(e))
+            QMessageBox.critical(self.window(), tr('บันทึกเป็นรูปไม่สำเร็จ'), str(e))
             return False
-        self.message.emit(f"บันทึกเป็นรูป JPEG แล้ว {len(files)} ไฟล์: {files[0] if len(files) == 1 else str(Path(out).parent)}")
+        self.message.emit(tr('บันทึกเป็นรูป JPEG แล้ว {0} ไฟล์: {1}').format((len(files)), (files[0] if len(files) == 1 else str(Path(out).parent))))
         return True
 
     def _export_docx(self, out: str) -> bool:
@@ -930,8 +948,8 @@ class DocTab(QWidget):
         if dlg.exec() != ExportOptionsDialog.DialogCode.Accepted:
             return False
         v = dlg.values()
-        prog = QProgressDialog("กำลังแปลงเป็น Word…", None, 0, 0, self.window())
-        prog.setWindowTitle("บันทึกเป็น Word")
+        prog = QProgressDialog(tr('กำลังแปลงเป็น Word…'), None, 0, 0, self.window())
+        prog.setWindowTitle(tr('บันทึกเป็น Word'))
         prog.setWindowModality(Qt.WindowModality.WindowModal)
         prog.setMinimumDuration(0)
         prog.show()
@@ -944,30 +962,30 @@ class DocTab(QWidget):
                 exporters.run_in_thread(fn, QApplication.processEvents)
         except Exception as e:
             prog.close()
-            QMessageBox.critical(self.window(), "บันทึกเป็น Word ไม่สำเร็จ", str(e))
+            QMessageBox.critical(self.window(), tr('บันทึกเป็น Word ไม่สำเร็จ'), str(e))
             return False
         prog.close()
-        self.message.emit(f"บันทึกเป็น Word แล้ว: {out}")
+        self.message.emit(tr('บันทึกเป็น Word แล้ว: {0}').format((out)))
         return True
 
     def _save_to(self, path: str | None) -> bool:
         if self.model.was_encrypted and not self._warned_encrypt:
             self._warned_encrypt = True
-            QMessageBox.information(self.window(), "หมายเหตุ", "ไฟล์ต้นฉบับมีรหัสผ่าน — ไฟล์ที่บันทึกจะไม่มีรหัสผ่าน")
+            QMessageBox.information(self.window(), tr('หมายเหตุ'), tr('ไฟล์ต้นฉบับมีรหัสผ่าน — ไฟล์ที่บันทึกจะไม่มีรหัสผ่าน'))
         try:
             saved = self.model.save(path)
         except PermissionError:
             QMessageBox.critical(
-                self.window(), "บันทึกไม่ได้",
-                "ไม่สามารถเขียนไฟล์ได้ — ไฟล์อาจถูกเปิดอยู่ในโปรแกรมอื่น หรือไม่มีสิทธิ์เขียน\n\nปิดไฟล์นั้นก่อน หรือเลือก “บันทึกเป็น” ชื่อใหม่",
+                self.window(), tr('บันทึกไม่ได้'),
+                tr('ไม่สามารถเขียนไฟล์ได้ — ไฟล์อาจถูกเปิดอยู่ในโปรแกรมอื่น หรือไม่มีสิทธิ์เขียน\n\nปิดไฟล์นั้นก่อน หรือเลือก “บันทึกเป็น” ชื่อใหม่'),
             )
             return False
         except Exception as e:
-            QMessageBox.critical(self.window(), "บันทึกไม่สำเร็จ", str(e))
+            QMessageBox.critical(self.window(), tr('บันทึกไม่สำเร็จ'), str(e))
             return False
         self.win.remember_recent(saved)
         self.titleChanged.emit()
-        self.message.emit(f"บันทึกแล้ว: {saved}")
+        self.message.emit(tr('บันทึกแล้ว: {0}').format((saved)))
         return True
 
     def maybe_save(self) -> bool:
@@ -975,12 +993,12 @@ class DocTab(QWidget):
         if not self.model.dirty:
             return True
         box = QMessageBox(self.window())
-        box.setWindowTitle("บันทึกการเปลี่ยนแปลง?")
-        box.setText(f"“{self.model.title}” มีการแก้ไขที่ยังไม่ได้บันทึก")
+        box.setWindowTitle(tr('บันทึกการเปลี่ยนแปลง?'))
+        box.setText(tr('“{0}” มีการแก้ไขที่ยังไม่ได้บันทึก').format((self.model.title)))
         box.setIcon(QMessageBox.Icon.Question)
-        save = box.addButton("บันทึก", QMessageBox.ButtonRole.AcceptRole)
-        discard = box.addButton("ไม่บันทึก", QMessageBox.ButtonRole.DestructiveRole)
-        box.addButton("ยกเลิก", QMessageBox.ButtonRole.RejectRole)
+        save = box.addButton(tr('บันทึก'), QMessageBox.ButtonRole.AcceptRole)
+        discard = box.addButton(tr('ไม่บันทึก'), QMessageBox.ButtonRole.DestructiveRole)
+        box.addButton(tr('ยกเลิก'), QMessageBox.ButtonRole.RejectRole)
         box.setDefaultButton(save)
         box.exec()
         if box.clickedButton() is save:
@@ -996,9 +1014,9 @@ class DocTab(QWidget):
         try:
             with self.model.baked() as d:
                 printing.print_via_system(d, self.model.title)
-            self.message.emit("เปิดเอกสารในโปรแกรมอ่าน PDF ของเครื่องแล้ว — สั่งพิมพ์ (Ctrl+P) จากโปรแกรมนั้นได้เลย")
+            self.message.emit(tr('เปิดเอกสารในโปรแกรมอ่าน PDF ของเครื่องแล้ว — สั่งพิมพ์ (Ctrl+P) จากโปรแกรมนั้นได้เลย'))
         except Exception as e:
-            QMessageBox.warning(self.window(), "พิมพ์ผ่านระบบ", f"เปิดไฟล์ไม่ได้: {e}")
+            QMessageBox.warning(self.window(), tr('พิมพ์ผ่านระบบ'), tr('เปิดไฟล์ไม่ได้: {0}').format((e)))
 
     def print_preview(self) -> None:
         with self.model.baked() as d:

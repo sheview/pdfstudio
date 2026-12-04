@@ -1,6 +1,8 @@
 """ส่งออกเอกสารเป็น Word (.docx) และรูป JPEG"""
 from __future__ import annotations
 
+from .i18n import tr
+
 import io
 import threading
 from pathlib import Path
@@ -24,7 +26,7 @@ def export_jpeg(doc: pymupdf.Document, target: str, pages: list[int], dpi: int =
     for n, i in enumerate(pages):
         if progress:
             progress(n, len(pages))
-        path = t if len(pages) == 1 else t.with_name(f"{t.stem}_หน้า{str(i + 1).zfill(width)}{t.suffix or '.jpg'}")
+        path = t if len(pages) == 1 else t.with_name(tr('{0}_หน้า{1}{2}').format((t.stem), (str(i + 1).zfill(width)), (t.suffix or '.jpg')))
         path.write_bytes(_render_jpeg(doc[i], dpi, quality))
         out.append(str(path))
     return out

@@ -1,6 +1,8 @@
 """โมเดลเอกสาร: เก็บ pymupdf.Document + ประวัติย้อนกลับ/ทำซ้ำ (แบบ snapshot)"""
 from __future__ import annotations
 
+from .i18n import tr
+
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -75,7 +77,7 @@ class PdfModel(QObject):
 
     @property
     def title(self) -> str:
-        return Path(self.path).name if self.path else "ไม่มีชื่อ.pdf"
+        return Path(self.path).name if self.path else tr('ไม่มีชื่อ.pdf')
 
     def can_undo(self) -> bool:
         return bool(self._undo)
@@ -179,7 +181,7 @@ class PdfModel(QObject):
     def save(self, path: str | None = None) -> str:
         target = path or self.path
         if not target:
-            raise ValueError("ยังไม่มีชื่อไฟล์")
+            raise ValueError(tr('ยังไม่มีชื่อไฟล์'))
         tmp = Path(target).with_suffix(".tmp_pdfgovernix")
         try:
             with self.baked() as d:

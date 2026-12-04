@@ -1,6 +1,8 @@
 """การพิมพ์: เรนเดอร์หน้า PDF ลงเครื่องพิมพ์ผ่าน Qt (รองรับช่วงหน้า / จำนวนชุด / ตัวอย่างก่อนพิมพ์)"""
 from __future__ import annotations
 
+from .i18n import tr
+
 from typing import Callable
 
 import pymupdf
@@ -47,7 +49,7 @@ def paint_pages(
         printer.setPageOrientation(want)
     painter = QPainter()
     if not painter.begin(printer):
-        raise RuntimeError("เริ่มพิมพ์ไม่ได้ — ตรวจสอบว่าเครื่องพิมพ์เปิดอยู่/ไม่ถูกหยุดชั่วคราว")
+        raise RuntimeError(tr('เริ่มพิมพ์ไม่ได้ — ตรวจสอบว่าเครื่องพิมพ์เปิดอยู่/ไม่ถูกหยุดชั่วคราว'))
     cancelled = False
     try:
         area0 = printer.pageLayout().paintRectPixels(printer.resolution())
@@ -106,7 +108,7 @@ def print_document(parent, doc: pymupdf.Document, current: int, title: str = "")
     printer.setDocName(title or "PDF")
     printer.setFullPage(False)
     dlg = QPrintDialog(printer, parent)
-    dlg.setWindowTitle("พิมพ์เอกสาร")
+    dlg.setWindowTitle(tr('พิมพ์เอกสาร'))
     dlg.setOption(QAbstractPrintDialog.PrintDialogOption.PrintToFile, False)
     dlg.setOption(QAbstractPrintDialog.PrintDialogOption.PrintPageRange, True)
     dlg.setOption(QAbstractPrintDialog.PrintDialogOption.PrintCurrentPage, True)
@@ -119,8 +121,8 @@ def print_document(parent, doc: pymupdf.Document, current: int, title: str = "")
 
 def run_print(parent, printer: QPrinter, doc: pymupdf.Document, current: int) -> bool:
     pages = expand_copies(printer, pages_from_printer(printer, doc.page_count, current))
-    prog = QProgressDialog("กำลังเตรียมงานพิมพ์…", "ยกเลิก", 0, len(pages), parent)
-    prog.setWindowTitle("พิมพ์")
+    prog = QProgressDialog(tr('กำลังเตรียมงานพิมพ์…'), tr('ยกเลิก'), 0, len(pages), parent)
+    prog.setWindowTitle(tr('พิมพ์'))
     prog.setMinimumDuration(0)
     prog.setAutoClose(False)
     prog.setAutoReset(False)
@@ -131,7 +133,7 @@ def run_print(parent, printer: QPrinter, doc: pymupdf.Document, current: int) ->
 
     def cb(i: int, total: int) -> bool:
         prog.setValue(i)
-        prog.setLabelText(f"กำลังพิมพ์หน้า {i + 1} จาก {total}")
+        prog.setLabelText(tr('กำลังพิมพ์หน้า {0} จาก {1}').format((i + 1), (total)))
         QApplication.processEvents()
         return not prog.wasCanceled()
 
@@ -139,7 +141,7 @@ def run_print(parent, printer: QPrinter, doc: pymupdf.Document, current: int) ->
         paint_pages(printer, doc, pages, progress=cb)
     except Exception as e:
         prog.close()
-        QMessageBox.critical(parent, "พิมพ์ไม่สำเร็จ", str(e))
+        QMessageBox.critical(parent, tr('พิมพ์ไม่สำเร็จ'), str(e))
         return False
     prog.close()
     return True
@@ -169,7 +171,7 @@ def print_preview(parent, doc: pymupdf.Document, current: int, title: str = "") 
     printer = QPrinter(QPrinter.PrinterMode.HighResolution)
     printer.setDocName(title or "PDF")
     dlg = QPrintPreviewDialog(printer, parent)
-    dlg.setWindowTitle("ตัวอย่างก่อนพิมพ์")
+    dlg.setWindowTitle(tr('ตัวอย่างก่อนพิมพ์'))
     dlg.resize(1000, 760)
 
     def paint(p: QPrinter) -> None:

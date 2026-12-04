@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+from .i18n import tr
+
 import datetime as _dt
 import re
 
-THAI_DIGITS = str.maketrans("๐๑๒๓๔๕๖๗๘๙", "0123456789")
+THAI_DIGITS = str.maketrans('๐๑๒๓๔๕๖๗๘๙', "0123456789")
 THAI_MONTHS = [
-    "มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน",
-    "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม",
+    tr('มกราคม'), tr('กุมภาพันธ์'), tr('มีนาคม'), tr('เมษายน'), tr('พฤษภาคม'), tr('มิถุนายน'),
+    tr('กรกฎาคม'), tr('สิงหาคม'), tr('กันยายน'), tr('ตุลาคม'), tr('พฤศจิกายน'), tr('ธันวาคม'),
 ]
 
 
@@ -29,12 +31,12 @@ def parse_page_range(text: str, total: int) -> list[int]:
         elif part.isdigit():
             a = b = int(part)
         else:
-            raise ValueError(f"รูปแบบช่วงหน้าไม่ถูกต้อง: “{part}”")
+            raise ValueError(tr('รูปแบบช่วงหน้าไม่ถูกต้อง: “{0}”').format((part)))
         if a < 1 or b > total or a > b:
-            raise ValueError(f"ช่วงหน้า “{part}” อยู่นอกขอบเขต (ไฟล์นี้มี 1-{total} หน้า)")
+            raise ValueError(tr('ช่วงหน้า “{0}” อยู่นอกขอบเขต (ไฟล์นี้มี 1-{1} หน้า)').format((part), (total)))
         result.extend(range(a - 1, b))
     if not result:
-        raise ValueError("ไม่ได้ระบุหน้า")
+        raise ValueError(tr('ไม่ได้ระบุหน้า'))
     return result
 
 

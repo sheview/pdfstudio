@@ -4,12 +4,14 @@
 """
 from __future__ import annotations
 
+from .i18n import tr
+
 import ast
 import re
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
-_THAI_DIGITS = str.maketrans("๐๑๒๓๔๕๖๗๘๙", "0123456789")
+_THAI_DIGITS = str.maketrans('๐๑๒๓๔๕๖๗๘๙', "0123456789")
 CENT = Decimal("0.01")
 
 
@@ -36,13 +38,13 @@ def fmt_num(v: Decimal) -> str:
 
 
 def parse_amount(s: str) -> Decimal:
-    s = to_ascii_digits(s).replace(",", "").replace(" ", "").replace("บาท", "")
+    s = to_ascii_digits(s).replace(",", "").replace(" ", "").replace('บาท', "").replace("THB", "").replace("baht", "")
     if not s:
         return Decimal(0)
     try:
         return Decimal(s)
     except InvalidOperation as e:
-        raise ValueError(f"อ่านตัวเลขไม่ได้: {s}") from e
+        raise ValueError(tr('อ่านตัวเลขไม่ได้: {0}').format((s))) from e
 
 
 # ───────────────────────── ตัวคิดเลขนิพจน์ (ปลอดภัย ไม่ใช้ eval) ─────────────────────────
@@ -58,14 +60,14 @@ def evaluate(expr: str) -> Decimal:
     s = to_ascii_digits(expr).replace(",", "").replace("×", "*").replace("÷", "/").replace("−", "-").replace("x", "*").replace("X", "*")
     s = s.replace("^", "**").strip()
     if not s:
-        raise CalcError("ยังไม่ได้ป้อนตัวเลข")
+        raise CalcError(tr('ยังไม่ได้ป้อนตัวเลข'))
     # ตัวเลขตามด้วย % → (ตัวเลข/100) ; "A +/- B%" → A*(1 +/- B/100)
     s = re.sub(r"(\d+(?:\.\d+)?|\))\s*([+\-])\s*(\d+(?:\.\d+)?)\s*%", lambda m: f"{m.group(1)}*(1{m.group(2)}{m.group(3)}/100)", s)
     s = re.sub(r"(\d+(?:\.\d+)?)\s*%", r"(\1/100)", s)
     try:
         tree = ast.parse(s, mode="eval")
     except SyntaxError as e:
-        raise CalcError("รูปแบบนิพจน์ไม่ถูกต้อง") from e
+        raise CalcError(tr('รูปแบบนิพจน์ไม่ถูกต้อง')) from e
     return _ev(tree.body)
 
 
@@ -85,20 +87,20 @@ def _ev(n: ast.AST) -> Decimal:
             return a * b
         if isinstance(n.op, ast.Div):
             if b == 0:
-                raise CalcError("หารด้วยศูนย์ไม่ได้")
+                raise CalcError(tr('หารด้วยศูนย์ไม่ได้'))
             return a / b
         if isinstance(n.op, ast.Pow):
             if b != b.to_integral_value() or abs(b) > 20:
-                raise CalcError("ยกกำลังได้เฉพาะจำนวนเต็มไม่เกิน 20")
+                raise CalcError(tr('ยกกำลังได้เฉพาะจำนวนเต็มไม่เกิน 20'))
             return a ** int(b)
-    raise CalcError("ใช้ได้เฉพาะ + − × ÷ ( ) ^ %")
+    raise CalcError(tr('ใช้ได้เฉพาะ + − × ÷ ( ) ^ %'))
 
 
 # ───────────────────────── ดึงตัวเลขจากข้อความสัญญา ─────────────────────────
 _NUM = r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?"
 _MONEY_RE = re.compile(rf"({_NUM})\s*(?:บาท|baht|Baht|THB)", re.I)
-_PCT_RE = re.compile(rf"(?:ร้อยละ|เปอร์เซ็นต์|เปอร์เซนต์)\s*({_NUM})|({_NUM})\s*(?:%|เปอร์เซ็นต์|เปอร์เซนต์)")
-_INST_RE = re.compile(r"งวด(?:ที่)?\s*(\d{1,2})")
+_PCT_RE = re.compile(rf"(?:ร้อยละ|เปอร์เซ็นต์|เปอร์เซนต์)\s*({_NUM})|({_NUM})\s*(?:%|เปอร์เซ็นต์|เปอร์เซนต์|percent)", re.I)
+_INST_RE = re.compile(r"(?:งวด(?:ที่)?|instal?lments?|payments?|milestones?)\s*(?:no\.?|#)?\s*(\d{1,2})", re.I)
 
 
 @dataclass
@@ -136,7 +138,7 @@ def extract_contract_numbers(text: str) -> Found:
         if p:
             val = parse_amount(p.group(1) or p.group(2))
             if 0 < val <= 100:
-                name = f"งวดที่ {int(m.group(1))}"
+                name = tr('งวดที่ {0}').format((int(m.group(1))))
                 if all(n != name for n, _ in insts):
                     insts.append((name, val))
     return Found(amounts, insts)
@@ -197,11 +199,11 @@ def compute_installments(contract: Decimal, rows: list[tuple[str, Decimal]], vat
 
 
 PRESETS = {
-    "100% (งวดเดียว)": [Decimal(100)],
+    tr('100% (งวดเดียว)'): [Decimal(100)],
     "50 / 50": [Decimal(50), Decimal(50)],
     "30 / 40 / 30": [Decimal(30), Decimal(40), Decimal(30)],
     "40 / 30 / 30": [Decimal(40), Decimal(30), Decimal(30)],
     "30 / 30 / 40": [Decimal(30), Decimal(30), Decimal(40)],
-    "25 × 4 งวด": [Decimal(25)] * 4,
-    "20 × 5 งวด": [Decimal(20)] * 5,
+    tr('25 × 4 งวด'): [Decimal(25)] * 4,
+    tr('20 × 5 งวด'): [Decimal(20)] * 5,
 }

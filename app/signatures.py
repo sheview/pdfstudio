@@ -1,6 +1,8 @@
 """คลังลายเซ็น/รูปภาพ: นำเข้ารูป, ลบพื้นหลังขาว, วาดลายเซ็นเอง, เก็บไว้ใช้ซ้ำ"""
 from __future__ import annotations
 
+from .i18n import tr
+
 import time
 from pathlib import Path
 
@@ -14,7 +16,7 @@ from PySide6.QtWidgets import (
 from .icons import icon
 from .theme import MUTED
 
-IMG_FILTER = "รูปภาพ (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)"
+IMG_FILTER = tr('รูปภาพ (*.png *.jpg *.jpeg *.bmp *.gif *.tif *.tiff *.webp)')
 
 
 def sig_dir() -> Path:
@@ -87,7 +89,7 @@ class DrawPad(QWidget):
             p.drawPath(self._path(s))
         if not self.strokes:
             p.setPen(QColor(MUTED))
-            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "ใช้เมาส์/ปากกา เซ็นชื่อในกรอบนี้")
+            p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, tr('ใช้เมาส์/ปากกา เซ็นชื่อในกรอบนี้'))
 
     def to_png(self, path: str) -> bool:
         if not self.strokes:
@@ -113,20 +115,20 @@ class DrawPad(QWidget):
 class DrawDialog(QDialog):
     def __init__(self, parent):
         super().__init__(parent)
-        self.setWindowTitle("วาดลายเซ็น")
+        self.setWindowTitle(tr('วาดลายเซ็น'))
         v = QVBoxLayout(self)
         v.setContentsMargins(20, 18, 20, 18)
         self.pad = DrawPad()
         v.addWidget(self.pad)
         row = QHBoxLayout()
-        clear = QPushButton("ล้าง")
+        clear = QPushButton(tr('ล้าง'))
         clear.clicked.connect(self.pad.clear)
         row.addWidget(clear)
         row.addStretch(1)
         box = QDialogButtonBox()
-        ok = box.addButton("บันทึกลายเซ็น", QDialogButtonBox.ButtonRole.AcceptRole)
+        ok = box.addButton(tr('บันทึกลายเซ็น'), QDialogButtonBox.ButtonRole.AcceptRole)
         ok.setObjectName("Primary")
-        box.addButton("ยกเลิก", QDialogButtonBox.ButtonRole.RejectRole)
+        box.addButton(tr('ยกเลิก'), QDialogButtonBox.ButtonRole.RejectRole)
         box.accepted.connect(self.accept)
         box.rejected.connect(self.reject)
         row.addWidget(box)
@@ -138,35 +140,35 @@ class SignatureDialog(QDialog):
 
     def __init__(self, parent, start_dir: str = ""):
         super().__init__(parent)
-        self.setWindowTitle("แทรกรูปภาพ / ลายเซ็น")
+        self.setWindowTitle(tr('แทรกรูปภาพ / ลายเซ็น'))
         self.resize(620, 480)
         self.start_dir = start_dir
         self.chosen: str | None = None
         v = QVBoxLayout(self)
         v.setContentsMargins(22, 18, 22, 18)
         v.setSpacing(10)
-        t = QLabel("แทรกรูปภาพ / ลายเซ็น")
+        t = QLabel(tr('แทรกรูปภาพ / ลายเซ็น'))
         t.setStyleSheet("font-size:14pt;font-weight:700;")
         v.addWidget(t)
-        s = QLabel("นำเข้ารูปลายเซ็น (ถ่ายหรือสแกน) หรือวาดเอง แล้วเก็บไว้ใช้ซ้ำได้ — เลือกรูปแล้วกด “ใช้รูปนี้”")
+        s = QLabel(tr('นำเข้ารูปลายเซ็น (ถ่ายหรือสแกน) หรือวาดเอง แล้วเก็บไว้ใช้ซ้ำได้ — เลือกรูปแล้วกด “ใช้รูปนี้”'))
         s.setStyleSheet(f"color:{MUTED};")
         s.setWordWrap(True)
         v.addWidget(s)
         row = QHBoxLayout()
-        b1 = QPushButton(" นำเข้ารูปลายเซ็น…")
+        b1 = QPushButton(tr(' นำเข้ารูปลายเซ็น…'))
         b1.setIcon(icon("image-plus-outline"))
         b1.clicked.connect(self.import_sig)
-        b2 = QPushButton(" วาดลายเซ็น…")
+        b2 = QPushButton(tr(' วาดลายเซ็น…'))
         b2.setIcon(icon("draw"))
         b2.clicked.connect(self.draw_sig)
-        b3 = QPushButton(" ใช้รูปภาพอื่น (ไม่เก็บ)…")
+        b3 = QPushButton(tr(' ใช้รูปภาพอื่น (ไม่เก็บ)…'))
         b3.setIcon(icon("image-outline"))
         b3.clicked.connect(self.pick_once)
         for b in (b1, b2, b3):
             row.addWidget(b)
         row.addStretch(1)
         v.addLayout(row)
-        self.chk = QCheckBox("ลบพื้นหลังขาวตอนนำเข้า (ให้ลายเซ็นโปร่งใส)")
+        self.chk = QCheckBox(tr('ลบพื้นหลังขาวตอนนำเข้า (ให้ลายเซ็นโปร่งใส)'))
         self.chk.setChecked(True)
         v.addWidget(self.chk)
         self.lst = QListWidget()
@@ -178,15 +180,15 @@ class SignatureDialog(QDialog):
         self.lst.itemDoubleClicked.connect(lambda _: self.accept())
         v.addWidget(self.lst, 1)
         row2 = QHBoxLayout()
-        rm = QPushButton("ลบจากคลัง")
+        rm = QPushButton(tr('ลบจากคลัง'))
         rm.setObjectName("Danger")
         rm.clicked.connect(self.remove_sel)
         row2.addWidget(rm)
         row2.addStretch(1)
         box = QDialogButtonBox()
-        self.ok = box.addButton("ใช้รูปนี้", QDialogButtonBox.ButtonRole.AcceptRole)
+        self.ok = box.addButton(tr('ใช้รูปนี้'), QDialogButtonBox.ButtonRole.AcceptRole)
         self.ok.setObjectName("Primary")
-        box.addButton("ยกเลิก", QDialogButtonBox.ButtonRole.RejectRole)
+        box.addButton(tr('ยกเลิก'), QDialogButtonBox.ButtonRole.RejectRole)
         box.accepted.connect(self.accept)
         box.rejected.connect(self.reject)
         row2.addWidget(box)
@@ -214,13 +216,13 @@ class SignatureDialog(QDialog):
             self.lst.item(0).setSelected(True)
 
     def import_sig(self):
-        f, _ = QFileDialog.getOpenFileName(self, "เลือกรูปลายเซ็น", self.start_dir, IMG_FILTER)
+        f, _ = QFileDialog.getOpenFileName(self, tr('เลือกรูปลายเซ็น'), self.start_dir, IMG_FILTER)
         if not f:
             return
         try:
             self.reload(save_signature(f, self.chk.isChecked()))
         except Exception as e:
-            QMessageBox.warning(self, "นำเข้าไม่สำเร็จ", str(e))
+            QMessageBox.warning(self, tr('นำเข้าไม่สำเร็จ'), str(e))
 
     def draw_sig(self):
         d = DrawDialog(self)
@@ -230,7 +232,7 @@ class SignatureDialog(QDialog):
                 self.reload(dst)
 
     def pick_once(self):
-        f, _ = QFileDialog.getOpenFileName(self, "เลือกรูปภาพ", self.start_dir, IMG_FILTER)
+        f, _ = QFileDialog.getOpenFileName(self, tr('เลือกรูปภาพ'), self.start_dir, IMG_FILTER)
         if f:
             self.chosen = f
             self.accept()
@@ -244,7 +246,7 @@ class SignatureDialog(QDialog):
         if self.chosen is None:
             its = self.lst.selectedItems()
             if not its:
-                QMessageBox.information(self, "เลือกรูป", "ยังไม่ได้เลือกรูป — นำเข้าหรือวาดลายเซ็นก่อน")
+                QMessageBox.information(self, tr('เลือกรูป'), tr('ยังไม่ได้เลือกรูป — นำเข้าหรือวาดลายเซ็นก่อน'))
                 return
             self.chosen = its[0].data(Qt.ItemDataRole.UserRole)
         super().accept()

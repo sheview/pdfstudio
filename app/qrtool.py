@@ -1,6 +1,8 @@
 """สร้าง QR Code จากลิงก์ (แบบ A: ลิงก์ที่มีอยู่แล้ว เช่น SharePoint / Google Drive / เว็บบริษัท)"""
 from __future__ import annotations
 
+from .i18n import tr
+
 import io
 import re
 
@@ -15,13 +17,13 @@ from .theme import MUTED
 def normalize_url(text: str) -> str:
     t = text.strip()
     if not t:
-        raise ValueError("ยังไม่ได้ใส่ลิงก์")
+        raise ValueError(tr('ยังไม่ได้ใส่ลิงก์'))
     if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.\-]*:", t):
         if " " in t or "." not in t:
-            raise ValueError("ลิงก์ไม่ถูกต้อง — ใส่ที่อยู่เว็บ เช่น https://…")
+            raise ValueError(tr('ลิงก์ไม่ถูกต้อง — ใส่ที่อยู่เว็บ เช่น https://…'))
         t = "https://" + t
     if len(t) > 700:
-        raise ValueError("ลิงก์ยาวเกินไป (เกิน 700 ตัวอักษร) QR จะละเอียดจนสแกนยาก — ใช้ลิงก์แบบสั้นแทน")
+        raise ValueError(tr('ลิงก์ยาวเกินไป (เกิน 700 ตัวอักษร) QR จะละเอียดจนสแกนยาก — ใช้ลิงก์แบบสั้นแทน'))
     return t
 
 
@@ -35,27 +37,27 @@ def make_qr_png(url: str, scale: int = 10, border: int = 2, level: str = "m") ->
 
 
 class QrDialog(QDialog):
-    SIZES = [("เล็ก (2.5 ซม.)", 70), ("กลาง (3.5 ซม.)", 100), ("ใหญ่ (5 ซม.)", 140)]
+    SIZES = [(tr('เล็ก (2.5 ซม.)'), 70), (tr('กลาง (3.5 ซม.)'), 100), (tr('ใหญ่ (5 ซม.)'), 140)]
 
     def __init__(self, parent=None, preset: str = ""):
         super().__init__(parent)
-        self.setWindowTitle("สร้าง QR Code")
+        self.setWindowTitle(tr('สร้าง QR Code'))
         self.setMinimumWidth(480)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 18)
         lay.setSpacing(10)
-        lay.addWidget(_title("สร้าง QR Code ให้ลูกค้า scan", "วางลิงก์ของไฟล์ที่อยู่บน SharePoint / Google Drive / เว็บบริษัท (ตั้งสิทธิ์ให้ลูกค้าเปิดได้) — QR คือตัวลิงก์ ไม่ได้บรรจุไฟล์"))
+        lay.addWidget(_title(tr('สร้าง QR Code ให้ลูกค้า scan'), tr('วางลิงก์ของไฟล์ที่อยู่บน SharePoint / Google Drive / เว็บบริษัท (ตั้งสิทธิ์ให้ลูกค้าเปิดได้) — QR คือตัวลิงก์ ไม่ได้บรรจุไฟล์')))
         form = QFormLayout()
         self.url = QLineEdit(preset)
         self.url.setPlaceholderText("https://…")
-        self.caption = QLineEdit("สแกนเพื่อดูเอกสาร")
+        self.caption = QLineEdit(tr('สแกนเพื่อดูเอกสาร'))
         self.size = QComboBox()
         for n, v in self.SIZES:
             self.size.addItem(n, v)
         self.size.setCurrentIndex(1)
-        form.addRow("ลิงก์", self.url)
-        form.addRow("ข้อความใต้ QR", self.caption)
-        form.addRow("ขนาด", self.size)
+        form.addRow(tr('ลิงก์'), self.url)
+        form.addRow(tr('ข้อความใต้ QR'), self.caption)
+        form.addRow(tr('ขนาด'), self.size)
         lay.addLayout(form)
         self.preview = QLabel()
         self.preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -65,7 +67,7 @@ class QrDialog(QDialog):
         self.note.setStyleSheet(f"color:{MUTED};")
         self.note.setWordWrap(True)
         lay.addWidget(self.note)
-        lay.addWidget(_buttons(self, "วาง QR ลงหน้า"))
+        lay.addWidget(_buttons(self, tr('วาง QR ลงหน้า')))
         self.url.textChanged.connect(self._update)
         self._update()
 
@@ -74,7 +76,7 @@ class QrDialog(QDialog):
             u = normalize_url(self.url.text())
             img = QImage.fromData(make_qr_png(u, 6))
             self.preview.setPixmap(QPixmap.fromImage(img).scaled(160, 160, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.FastTransformation))
-            self.note.setText("ทดลองสแกนด้วยมือถือก่อนแจกลูกค้าทุกครั้ง")
+            self.note.setText(tr('ทดลองสแกนด้วยมือถือก่อนแจกลูกค้าทุกครั้ง'))
         except ValueError as e:
             self.preview.clear()
             self.note.setText(str(e) if self.url.text().strip() else "")
@@ -83,7 +85,7 @@ class QrDialog(QDialog):
         try:
             normalize_url(self.url.text())
         except ValueError as e:
-            QMessageBox.warning(self, "สร้าง QR Code", str(e))
+            QMessageBox.warning(self, tr('สร้าง QR Code'), str(e))
             return
         super().accept()
 

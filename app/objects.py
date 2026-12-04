@@ -6,12 +6,17 @@
 """
 from __future__ import annotations
 
+from .i18n import tr
+
 import dataclasses
+import io
 import itertools
+import math
 from collections import OrderedDict
 from dataclasses import dataclass, field
 
 import pymupdf
+from PIL import Image
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage
 
@@ -34,6 +39,7 @@ class FloatObj:
     text: str = ""
     style: TextStyle = field(default_factory=TextStyle)
     uid: int = field(default_factory=lambda: next(_uid))
+    angle: float = 0.0              # องศาที่หมุนรูป (ตามเข็มนาฬิกา) รอบจุดกึ่งกลาง — ใช้กับรูปเท่านั้น
 
     @property
     def is_text(self) -> bool:
@@ -50,6 +56,30 @@ class FloatObj:
 
     def set_rect(self, r: tuple[float, float, float, float]) -> None:
         self.x, self.y, self.w, self.h = r
+
+    def center(self) -> tuple[float, float]:
+        return self.x + self.w / 2, self.y + self.h / 2
+
+
+def rot(dx: float, dy: float, deg: float) -> tuple[float, float]:
+    """หมุนเวกเตอร์ (dx, dy) ตามเข็มนาฬิกา deg องศา (แกน y ชี้ลงแบบหน้าจอ)"""
+    a = math.radians(deg)
+    c, s = math.cos(a), math.sin(a)
+    return dx * c - dy * s, dx * s + dy * c
+
+
+def rotated_png(obj: "FloatObj") -> tuple[bytes, float, float]:
+    """รูปที่ย่อ/ขยายตาม w×h แล้วหมุนตาม obj.angle พื้นหลังโปร่งใส → (PNG, กว้าง pt, สูง pt) ของกรอบที่ครอบรูปที่หมุนแล้ว"""
+    im = Image.open(io.BytesIO(obj.data)).convert("RGBA")
+    k = min(max(im.width / max(obj.w, 1.0), im.height / max(obj.h, 1.0)), 6.0)
+    k = max(k, 1.0)
+    while max(obj.w, obj.h) * k > 3500 and k > 1.0:
+        k *= 0.8
+    im = im.resize((max(1, round(obj.w * k)), max(1, round(obj.h * k))), Image.LANCZOS)
+    im = im.rotate(-obj.angle, resample=Image.BICUBIC, expand=True)
+    buf = io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue(), im.width / k, im.height / k
 
 
 # ───────────────────────── สร้างวัตถุ ─────────────────────────
@@ -70,7 +100,7 @@ def make_image(page: int, data: bytes, cx: float, cy: float, width: float,
     """สร้างวัตถุรูปโดยให้จุดกึ่งกลางอยู่ที่ (cx, cy) และกว้าง width (คงสัดส่วนเดิม)"""
     iw, ih = image_size(data)
     if iw <= 0 or ih <= 0:
-        raise ValueError("อ่านไฟล์รูปภาพไม่ได้")
+        raise ValueError(tr('อ่านไฟล์รูปภาพไม่ได้'))
     w = max(MIN_SIZE, width)
     h = w * ih / iw
     if page_size:
@@ -158,6 +188,12 @@ def bake(page: pymupdf.Page, obj: FloatObj) -> None:
     if obj.is_text:
         data, w, h = render_text_pdf(obj.text, obj.style, obj.w)
         _overlay_pdf(page, pymupdf.Rect(obj.x, obj.y, obj.x + w, obj.y + h), data)
+    elif obj.angle % 360:
+        png, bw, bh = rotated_png(obj)
+        cx, cy = obj.center()
+        box = pymupdf.Rect(cx - bw / 2, cy - bh / 2, cx + bw / 2, cy + bh / 2)
+        page.insert_image(vis_to_unrot_rect(page, box), stream=png, keep_proportion=False,
+                          rotate=page.rotation, overlay=True)
     else:
         page.insert_image(
             vis_to_unrot_rect(page, rect),

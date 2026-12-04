@@ -1,16 +1,19 @@
 """ค่าคงที่ของโปรแกรม — แก้ชื่อ/เวอร์ชัน/ชื่อบริษัทได้ที่นี่"""
 from __future__ import annotations
 
+from .i18n import tr
+
 import sys
 from pathlib import Path
 
 APP_NAME = "Governix PDF"
 APP_VERSION = "1.0.0"
 ORG_NAME = "Governix"
-COPYRIGHT = "© 2026 Governix. สงวนลิขสิทธิ์ (All rights reserved)"
+COPYRIGHT = tr('© 2026 Governix. สงวนลิขสิทธิ์ (All rights reserved)')
 SETTINGS_ORG = "Governix"
 SETTINGS_APP = "PDFGovernix"
-FONT_FAMILY = "Prompt"
+FONT_FAMILY = "Noto Sans Thai"
+LATIN_FAMILY = "Noto Sans"   # ตัวอักษรอังกฤษ (Noto Sans Thai มีเฉพาะอักษรไทย)
 
 MAX_UNDO = 20          # จำนวนขั้นตอนย้อนกลับสูงสุด
 MAX_RECENT = 10        # จำนวนไฟล์ล่าสุดที่จำไว้

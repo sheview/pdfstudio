@@ -1,7 +1,10 @@
 """ตัวแสดงผล PDF แบบเลื่อนต่อเนื่อง + เครื่องมือเมาส์ (เลือกข้อความ, ไฮไลต์, ลากกรอบ, วาด)"""
 from __future__ import annotations
 
+from .i18n import tr
+
 import bisect
+import math
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from enum import Enum
@@ -21,6 +24,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QApplication, QFrame, QScrollArea, QWidget
 
+from . import objects as objmod
 from .objects import FloatObj, MIN_FONT, MAX_FONT, MIN_SIZE, image_preview, relayout, text_preview
 from .theme import ACCENT, VIEW_BG
 
@@ -55,7 +59,9 @@ HANDLE_CURSORS = {
     "tr": Qt.CursorShape.SizeBDiagCursor, "bl": Qt.CursorShape.SizeBDiagCursor,
     "t": Qt.CursorShape.SizeVerCursor, "b": Qt.CursorShape.SizeVerCursor,
     "l": Qt.CursorShape.SizeHorCursor, "r": Qt.CursorShape.SizeHorCursor,
+    "rot": Qt.CursorShape.CrossCursor,
 }
+ROT_OFFSET = 26.0          # ระยะที่จับหมุนอยู่เหนือขอบบนของรูป (px)
 
 
 # ───────────────────────── ดัชนีตัวอักษรของหน้า ─────────────────────────
@@ -592,7 +598,7 @@ class PdfView(QScrollArea):
                 p.drawPixmap(r.toRect(), pm)
             else:
                 p.setPen(QColor("#9AA3B5"))
-                p.drawText(r, Qt.AlignmentFlag.AlignCenter, "กำลังโหลด…")
+                p.drawText(r, Qt.AlignmentFlag.AlignCenter, tr('กำลังโหลด…'))
             self._paint_objects(p, i, r)
             self._paint_overlays(p, i, r)
         if self._marq is not None:
@@ -643,7 +649,14 @@ class PdfView(QScrollArea):
         return self._to_canvas(o.page, QRectF(o.x, o.y, o.w, o.h))
 
     @staticmethod
-    def _handle_points(r: QRectF, is_text: bool) -> dict[str, QPointF]:
+    def _rot_pt(pt: QPointF, c: QPointF, deg: float) -> QPointF:
+        if not deg:
+            return QPointF(pt)
+        dx, dy = objmod.rot(pt.x() - c.x(), pt.y() - c.y(), deg)
+        return QPointF(c.x() + dx, c.y() + dy)
+
+    @staticmethod
+    def _handle_points(r: QRectF, is_text: bool, deg: float = 0.0) -> dict[str, QPointF]:
         pts = {
             "tl": r.topLeft(), "tr": r.topRight(), "bl": r.bottomLeft(), "br": r.bottomRight(),
             "l": QPointF(r.left(), r.center().y()), "r": QPointF(r.right(), r.center().y()),
@@ -651,22 +664,28 @@ class PdfView(QScrollArea):
         if not is_text:
             pts["t"] = QPointF(r.center().x(), r.top())
             pts["b"] = QPointF(r.center().x(), r.bottom())
-        return pts
+            pts["rot"] = QPointF(r.center().x(), r.top() - ROT_OFFSET)
+        c = r.center()
+        return {k: PdfView._rot_pt(v, c, deg) for k, v in pts.items()} if deg else pts
 
     def _hit_handle(self, o: FloatObj, pos: QPointF) -> str | None:
         r = self._obj_rect(o)
         if r is None:
             return None
         reach = HANDLE_PX * 0.9
-        for name, pt in self._handle_points(r, o.is_text).items():
+        for name, pt in self._handle_points(r, o.is_text, o.angle).items():
             if abs(pos.x() - pt.x()) <= reach and abs(pos.y() - pt.y()) <= reach:
                 return name
         return None
 
     def _hit_object(self, pos: QPointF, below: bool = False) -> FloatObj | None:
         """วัตถุบนสุดใต้ตำแหน่งเมาส์ — below=True (กด Alt) จะเลือกชิ้นที่ซ้อนอยู่ข้างใต้ชิ้นที่เลือกอยู่"""
+        def inside(o: FloatObj, r: QRectF) -> bool:
+            q = self._rot_pt(pos, r.center(), -o.angle) if o.angle else pos      # หมุนจุดกลับเข้ากรอบตรง
+            return r.adjusted(-4, -4, 4, 4).contains(q)
+
         hits = [o for o in reversed(self.get_objects())
-                if (r := self._obj_rect(o)) is not None and r.adjusted(-4, -4, 4, 4).contains(pos)]
+                if (r := self._obj_rect(o)) is not None and inside(o, r)]
         if not hits:
             return None
         if below and len(hits) > 1:
@@ -693,7 +712,14 @@ class PdfView(QScrollArea):
                 else:
                     img = image_preview(o, round(r.width() * dpr), round(r.height() * dpr))
                 if not img.isNull():
-                    p.drawImage(r, img)
+                    if o.angle:
+                        p.save()
+                        p.translate(r.center())
+                        p.rotate(o.angle)
+                        p.drawImage(QRectF(-r.width() / 2, -r.height() / 2, r.width(), r.height()), img)
+                        p.restore()
+                    else:
+                        p.drawImage(r, img)
             except Exception:
                 p.setPen(QPen(QColor("#E03131"), 1))
                 p.drawRect(r)
@@ -706,13 +732,26 @@ class PdfView(QScrollArea):
                 continue
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.setPen(QPen(col, 1.4, Qt.PenStyle.SolidLine if single else Qt.PenStyle.DashLine))
-            p.drawRect(r)
+            if sel.angle:
+                p.save()
+                p.translate(r.center())
+                p.rotate(sel.angle)
+                p.drawRect(QRectF(-r.width() / 2, -r.height() / 2, r.width(), r.height()))
+                p.restore()
+            else:
+                p.drawRect(r)
             if single:
                 p.setBrush(QColor("white"))
                 p.setPen(QPen(col, 1.6))
                 h = HANDLE_PX
-                for pt in self._handle_points(r, sel.is_text).values():
-                    p.drawRoundedRect(QRectF(pt.x() - h / 2, pt.y() - h / 2, h, h), 2.5, 2.5)
+                pts = self._handle_points(r, sel.is_text, sel.angle)
+                if "rot" in pts:                                   # เส้นเชื่อมไปจุดจับหมุน
+                    p.drawLine(self._rot_pt(QPointF(r.center().x(), r.top()), r.center(), sel.angle), pts["rot"])
+                for name, pt in pts.items():
+                    if name == "rot":
+                        p.drawEllipse(pt, h * 0.65, h * 0.65)
+                    else:
+                        p.drawRoundedRect(QRectF(pt.x() - h / 2, pt.y() - h / 2, h, h), 2.5, 2.5)
     def _begin_obj_drag(self, o: FloatObj, mode: str, pos: QPointF) -> None:
         loc = self._locate(pos, prefer=o.page)
         if loc is None:
@@ -721,7 +760,7 @@ class PdfView(QScrollArea):
         group = self.selected_objects() if mode == "move" else [o]
         self._od = {
             "uid": o.uid, "mode": mode, "orig": o.rect(), "size": o.style.size,
-            "orig_page": o.page, "grab": (pt.x() - o.x, pt.y() - o.y), "moved": False, "origin": pos,
+            "orig_page": o.page, "angle": o.angle, "grab": (pt.x() - o.x, pt.y() - o.y), "moved": False, "origin": pos,
             "group": {g.uid: (g.x, g.y, g.page) for g in group},
         }
         self.canvas.setCursor(QCursor(HANDLE_CURSORS.get(mode, Qt.CursorShape.SizeAllCursor)))
@@ -787,11 +826,35 @@ class PdfView(QScrollArea):
                     pw, ph = self.sizes[pg]
                     g.x = min(max(x0 + dx, -(g.w - 20)), pw - 20)
                     g.y = min(max(y0 + dy, -(g.h - 20)), ph - 20)
+        elif od["mode"] == "rot":
+            loc = self._locate(pos, prefer=o.page)
+            if loc is None:
+                return
+            cx, cy = od["orig"][0] + od["orig"][2] / 2, od["orig"][1] + od["orig"][3] / 2
+            ang = math.degrees(math.atan2(loc[1].x() - cx, -(loc[1].y() - cy)))      # 0° = ชี้ขึ้น, บวก = ตามเข็ม
+            if ev.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                ang = round(ang / 15.0) * 15.0
+            else:
+                for snap in (0, 90, 180, -90, -180):                                # ดูดเข้ามุมตรงเมื่อใกล้
+                    if abs(ang - snap) < 3.0:
+                        ang = float(snap)
+            o.angle = round(((ang + 180.0) % 360.0) - 180.0, 2)
         else:
             loc = self._locate(pos, prefer=o.page)
             if loc is None:
                 return
-            self._resize_obj(o, od, loc[1], bool(ev.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+            pt = loc[1]
+            x0, y0, w0, h0 = od["orig"]
+            if o.angle:                                                              # รูปเอียง: คิดในกรอบตรงของรูป
+                c0 = QPointF(x0 + w0 / 2, y0 + h0 / 2)
+                lx, ly = objmod.rot(pt.x() - c0.x(), pt.y() - c0.y(), -o.angle)
+                pt = QPointF(c0.x() + lx, c0.y() + ly)
+            self._resize_obj(o, od, pt, bool(ev.modifiers() & Qt.KeyboardModifier.ShiftModifier))
+            if o.angle:                                                              # ย้ายจุดกึ่งกลางใหม่ให้อยู่ถูกที่หลังหมุน
+                ncx, ncy = o.x + o.w / 2, o.y + o.h / 2
+                ox, oy = objmod.rot(ncx - (x0 + w0 / 2), ncy - (y0 + h0 / 2), o.angle)
+                fx, fy = x0 + w0 / 2 + ox, y0 + h0 / 2 + oy
+                o.x, o.y = fx - o.w / 2, fy - o.h / 2
         p_ = pos.toPoint()
         self.ensureVisible(p_.x(), p_.y(), 24, 24)
         self.canvas.update()

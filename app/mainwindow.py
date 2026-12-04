@@ -1,6 +1,8 @@
 """หน้าต่างหลัก: ริบบิ้นคำสั่ง, แท็บเอกสาร, แถบสถานะ"""
 from __future__ import annotations
 
+from .i18n import LANG, LANGS, restart_app, set_lang, tr
+
 import dataclasses
 import json
 import os
@@ -15,6 +17,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QSlider,
     QSpinBox,
@@ -36,7 +39,7 @@ from .theme import ACCENT, MUTED
 from .viewer import ACTUAL_ZOOM, Tool
 from .widgets import OptionsBar, Ribbon, WelcomePage
 
-PDF_FILTER = "PDF และรูปภาพ (*.pdf *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;PDF (*.pdf);;ทุกไฟล์ (*.*)"
+PDF_FILTER = tr('PDF และรูปภาพ (*.pdf *.png *.jpg *.jpeg *.bmp *.tif *.tiff *.webp);;PDF (*.pdf);;ทุกไฟล์ (*.*)')
 ACCEPT_EXT = {".pdf", ".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
 
 
@@ -138,76 +141,84 @@ class MainWindow(QMainWindow):
     def _build_actions(self) -> None:
         T = self._tab_call
         # ไฟล์
-        self.act_open = self._act("เปิดไฟล์", "folder-open-outline", self.open_dialog, "Ctrl+O", "เปิดไฟล์ PDF หรือรูปภาพ", doc=False)
-        self.act_save = self._act("บันทึก", "content-save-outline", T("save"), "Ctrl+S", "บันทึกไฟล์")
-        self.act_save_as = self._act("บันทึกเป็น", "content-save-edit-outline", T("save_as"), "Ctrl+Shift+S", "บันทึกเป็นไฟล์ใหม่ — เลือกชนิดได้: PDF, Word (.docx) หรือรูป JPEG")
-        self.act_close = self._act("ปิดไฟล์", "close-box-outline", self.close_current, "Ctrl+W", "ปิดไฟล์ที่เปิดอยู่")
-        self.act_print = self._act("พิมพ์", "printer-outline", T("print_"), "Ctrl+P", "พิมพ์เอกสาร")
-        self.act_print_sys = self._act("พิมพ์ผ่านระบบ", "printer-settings", T("print_system"), None, "ทางสำรอง: เปิดในโปรแกรมอ่าน PDF ของเครื่องแล้วสั่งพิมพ์จากที่นั่น (ใช้เมื่อพิมพ์จากโปรแกรมนี้ไม่ได้)")
-        self.act_preview = self._act("ตัวอย่างพิมพ์", "printer-eye", T("print_preview"), None, "ดูตัวอย่างก่อนพิมพ์")
-        self.act_merge = self._act("รวมไฟล์", "file-document-multiple-outline", self.merge, "Ctrl+M",
-                                   "รวมหลายไฟล์ PDF เป็นไฟล์เดียว", doc=False, primary=True)
-        self.act_undo = self._act("ย้อนกลับ", "undo", self.undo, "Ctrl+Z", "ย้อนกลับการแก้ไขล่าสุด")
-        self.act_redo = self._act("ทำซ้ำ", "redo", self.redo, "Ctrl+Y", "ทำซ้ำสิ่งที่ย้อนกลับ")
+        self.act_open = self._act(tr('เปิดไฟล์'), "folder-open-outline", self.open_dialog, "Ctrl+O", tr('เปิดไฟล์ PDF หรือรูปภาพ'), doc=False)
+        self.act_save = self._act(tr('บันทึก'), "content-save-outline", T("save"), "Ctrl+S", tr('บันทึกไฟล์'))
+        self.act_save_as = self._act(tr('บันทึกเป็น'), "content-save-edit-outline", T("save_as"), "Ctrl+Shift+S", tr('บันทึกเป็นไฟล์ใหม่ — เลือกชนิดได้: PDF, Word (.docx) หรือรูป JPEG'))
+        self.act_close = self._act(tr('ปิดไฟล์'), "close-box-outline", self.close_current, "Ctrl+W", tr('ปิดไฟล์ที่เปิดอยู่'))
+        self.act_print = self._act(tr('พิมพ์'), "printer-outline", T("print_"), "Ctrl+P", tr('พิมพ์เอกสาร'))
+        self.act_print_sys = self._act(tr('พิมพ์ผ่านระบบ'), "printer-settings", T("print_system"), None, tr('ทางสำรอง: เปิดในโปรแกรมอ่าน PDF ของเครื่องแล้วสั่งพิมพ์จากที่นั่น (ใช้เมื่อพิมพ์จากโปรแกรมนี้ไม่ได้)'))
+        self.act_preview = self._act(tr('ตัวอย่างก่อนพิมพ์'), "printer-eye", T("print_preview"), None, tr('ดูตัวอย่างก่อนพิมพ์'))
+        _pm = QMenu(self)                      # ปุ่มพิมพ์ปุ่มเดียว — ตัวเลือกอื่นอยู่ในลูกศรเล็กข้างล่าง
+        _pm.addAction(self.act_preview)
+        _pm.addAction(self.act_print_sys)
+        self.act_print.setMenu(_pm)
+        self.act_print.setToolTip(tr('พิมพ์เอกสาร  (Ctrl+P) — กดลูกศรเล็กเพื่อดูตัวอย่างก่อนพิมพ์ หรือพิมพ์ผ่านระบบ'))
+        self.act_merge = self._act(tr('รวมไฟล์'), "file-document-multiple-outline", self.merge, "Ctrl+M",
+                                   tr('รวมหลายไฟล์ PDF เป็นไฟล์เดียว'), doc=False, primary=True)
+        self.act_undo = self._act(tr('ย้อนกลับ'), "undo", self.undo, "Ctrl+Z", tr('ย้อนกลับการแก้ไขล่าสุด'))
+        self.act_redo = self._act(tr('ทำซ้ำ'), "redo", self.redo, "Ctrl+Y", tr('ทำซ้ำสิ่งที่ย้อนกลับ'))
         # มุมมอง
-        self.act_zoom_in = self._act("ซูมเข้า", "magnify-plus-outline", T("view.zoom_in"), "Ctrl+=", "ซูมเข้า")
-        self.act_zoom_out = self._act("ซูมออก", "magnify-minus-outline", T("view.zoom_out"), "Ctrl+-", "ซูมออก")
-        self.act_fit_width = self._act("พอดีกว้าง", "arrow-expand-horizontal", T("view.fit_width"), "Ctrl+0", "ปรับให้พอดีความกว้างหน้าจอ")
-        self.act_fit_page = self._act("พอดีหน้า", "fit-to-page-outline", T("view.fit_page"), "Ctrl+9", "ปรับให้เห็นทั้งหน้า")
-        self.act_actual = self._act("ขนาดจริง", "numeric-1-box-outline", T("view.actual_size"), "Ctrl+1", "แสดงที่ 100%")
-        self.act_find = self._act("ค้นหา", "text-search", T("open_search"), "Ctrl+F", "ค้นหาข้อความในเอกสาร")
-        self.act_thumbs = self._act("ภาพย่อ", "page-layout-sidebar-left", self.toggle_thumbs, "F4", "แสดง/ซ่อนแผงภาพย่อ", checkable=True)
+        self.act_zoom_in = self._act(tr('ซูมเข้า'), "magnify-plus-outline", T("view.zoom_in"), "Ctrl+=", tr('ซูมเข้า'))
+        self.act_zoom_out = self._act(tr('ซูมออก'), "magnify-minus-outline", T("view.zoom_out"), "Ctrl+-", tr('ซูมออก'))
+        self.act_fit_width = self._act(tr('พอดีกว้าง'), "arrow-expand-horizontal", T("view.fit_width"), "Ctrl+0", tr('ปรับให้พอดีความกว้างหน้าจอ'))
+        self.act_fit_page = self._act(tr('พอดีหน้า'), "fit-to-page-outline", T("view.fit_page"), "Ctrl+9", tr('ปรับให้เห็นทั้งหน้า'))
+        self.act_actual = self._act(tr('ขนาดจริง'), "numeric-1-box-outline", T("view.actual_size"), "Ctrl+1", tr('แสดงที่ 100%'))
+        self.act_find = self._act(tr('ค้นหา'), "text-search", T("open_search"), "Ctrl+F", tr('ค้นหาข้อความในเอกสาร'))
+        self.act_thumbs = self._act(tr('ภาพย่อ'), "page-layout-sidebar-left", self.toggle_thumbs, "F4", tr('แสดง/ซ่อนแผงภาพย่อ'), checkable=True)
         self.act_thumbs.setChecked(True)
         # เลือก/คัดลอก
-        self.act_copy = self._act("คัดลอก", "content-copy", self.copy, "Ctrl+C", "คัดลอกข้อความ/รูป/กล่องข้อความที่เลือก")
-        self.act_paste = self._act("วาง", "content-paste", T("paste_object"), "Ctrl+V", "วางรูป/ข้อความที่คัดลอกไว้ (วางภาพจากคลิปบอร์ดได้)")
-        self.act_obj_dup = self._act("ทำสำเนา", "plus-box-multiple-outline", T("duplicate_object"), "Ctrl+D", "ทำสำเนารูป/กล่องข้อความที่เลือก")
-        self.act_obj_delete = self._act("ลบ", "delete-outline", T("delete_object"), None, "ลบรูป/กล่องข้อความที่เลือก  (Delete)")
-        self.act_obj_front = self._act("นำมาไว้หน้าสุด", "arrange-bring-to-front", lambda: self._tab_call("reorder_object")(True), None, "นำวัตถุที่เลือกมาไว้ด้านหน้าสุด")
-        self.act_obj_back = self._act("ส่งไปหลังสุด", "arrange-send-to-back", lambda: self._tab_call("reorder_object")(False), None, "ส่งวัตถุที่เลือกไปไว้ด้านหลังสุด")
-        self.act_protect = self._act("ตั้งรหัสผ่าน", "lock-outline", self.protect, None,
-                                     "ตั้งรหัสผ่านเปิดไฟล์ (เข้ารหัส AES-256) ให้เอกสารนี้หรือหลายไฟล์", doc=False)
-        self.act_watermark = self._act("ลายน้ำ", "water-opacity", T("add_watermark"), None, "ใส่ลายน้ำข้อความหรือรูปภาพ (ทุกหน้า/บางหน้า)")
-        self.act_present = self._act("นำเสนอ", "presentation-play", T("present"), "F5", "นำเสนอเต็มจอตั้งแต่หน้าแรก — เปลี่ยนหน้าด้วยลูกศร/คลิก มีเอฟเฟกต์เฟดหรือสไลด์")
-        self.act_present_cur = self._act("นำเสนอจากหน้านี้", "play-circle-outline", lambda: self._tab_call("present")(True), "Shift+F5", "เริ่มนำเสนอจากหน้าที่กำลังดูอยู่")
-        self.act_present_set = self._act("ตั้งค่านำเสนอ", "cog-outline", self.present_settings, None, "เลือกเอฟเฟกต์เปลี่ยนหน้า ความเร็ว และเปลี่ยนหน้าอัตโนมัติ")
-        self.act_calc = self._act("เครื่องคิดเลข", "calculator-variant", self.show_calculator, "Ctrl+Shift+K", "เปิดเครื่องคิดเลข (พิมพ์สูตรได้ มี % และ VAT)", doc=False)
-        self.act_installments = self._act("คิดงวดเงิน", "cash-multiple", self.show_installments, None, "คิดเงินแต่ละงวดตาม % ของมูลค่าสัญญา (ดึงตัวเลขจากเอกสารได้)", doc=False)
-        self.act_qr = self._act("QR Code", "qrcode", T("add_qr"), None, "สร้าง QR Code จากลิงก์ไฟล์ แล้ววางบนหน้าให้ลูกค้า scan")
-        self.act_img_crop = self._act("ครอปรูป", "crop", T("crop_object"), None, "ตัดส่วนที่ไม่ต้องการของรูปที่เลือกออก")
-        self.act_img_removebg = self._act("ลบพื้นหลัง", "image-remove", T("remove_bg_object"), None, "ทำพื้นหลังของรูปที่เลือกให้โปร่งใส (เหมาะกับลายเซ็น โลโก้ ตราประทับ)")
-        self.act_obj_edit = self._act("แก้ไข", "pencil-outline", T("edit_object"), "F2", "แก้ไขข้อความของกล่องข้อความที่เลือก (ดับเบิลคลิกก็ได้)")
-        self.act_select_all = self._act("เลือกทั้งหน้า", "select-all", self.select_all, "Ctrl+A", "เลือกข้อความทั้งหน้า")
-        self.act_highlight_sel = self._act("ไฮไลต์ข้อความที่เลือก", "marker", lambda: self._tab_call("apply_markup_to_selection")("highlight"))
-        self.act_underline_sel = self._act("ขีดเส้นใต้ข้อความที่เลือก", "format-underline", lambda: self._tab_call("apply_markup_to_selection")("underline"))
-        self.act_strike_sel = self._act("ขีดฆ่าข้อความที่เลือก", "format-strikethrough", lambda: self._tab_call("apply_markup_to_selection")("strike"))
+        self.act_copy = self._act(tr('คัดลอก'), "content-copy", self.copy, "Ctrl+C", tr('คัดลอกข้อความ/รูป/กล่องข้อความที่เลือก'))
+        self.act_paste = self._act(tr('วาง'), "content-paste", T("paste_object"), "Ctrl+V", tr('วางรูป/ข้อความที่คัดลอกไว้ (วางภาพจากคลิปบอร์ดได้)'))
+        self.act_obj_dup = self._act(tr('ทำสำเนา'), "plus-box-multiple-outline", T("duplicate_object"), "Ctrl+D", tr('ทำสำเนารูป/กล่องข้อความที่เลือก'))
+        self.act_obj_delete = self._act(tr('ลบ'), "delete-outline", T("delete_object"), None, tr('ลบรูป/กล่องข้อความที่เลือก  (Delete)'))
+        self.act_obj_front = self._act(tr('นำมาไว้หน้าสุด'), "arrange-bring-to-front", lambda: self._tab_call("reorder_object")(True), None, tr('นำวัตถุที่เลือกมาไว้ด้านหน้าสุด'))
+        self.act_obj_back = self._act(tr('ส่งไปหลังสุด'), "arrange-send-to-back", lambda: self._tab_call("reorder_object")(False), None, tr('ส่งวัตถุที่เลือกไปไว้ด้านหลังสุด'))
+        self.act_protect = self._act(tr('ตั้งรหัสผ่าน'), "lock-outline", self.protect, None,
+                                     tr('ตั้งรหัสผ่านเปิดไฟล์ (เข้ารหัส AES-256) ให้เอกสารนี้หรือหลายไฟล์'), doc=False)
+        self.act_watermark = self._act(tr('ลายน้ำ'), "water-opacity", T("add_watermark"), None, tr('ใส่ลายน้ำข้อความหรือรูปภาพ (ทุกหน้า/บางหน้า)'))
+        self.act_present = self._act(tr('นำเสนอ'), "presentation-play", T("present"), "F5", tr('นำเสนอเต็มจอตั้งแต่หน้าแรก — เปลี่ยนหน้าด้วยลูกศร/คลิก มีเอฟเฟกต์เฟดหรือสไลด์'))
+        self.act_present_cur = self._act(tr('นำเสนอจากหน้านี้'), "play-circle-outline", lambda: self._tab_call("present")(True), "Shift+F5", tr('เริ่มนำเสนอจากหน้าที่กำลังดูอยู่'))
+        self.act_present_set = self._act(tr('ตั้งค่านำเสนอ'), "cog-outline", self.present_settings, None, tr('เลือกเอฟเฟกต์เปลี่ยนหน้า ความเร็ว และเปลี่ยนหน้าอัตโนมัติ'))
+        self.act_calc = self._act(tr('เครื่องคิดเลข'), "calculator-variant", self.show_calculator, "Ctrl+Shift+K", tr('เปิดเครื่องคิดเลข (พิมพ์สูตรได้ มี % และ VAT)'), doc=False)
+        self.act_installments = self._act(tr('คิดงวดเงิน'), "cash-multiple", self.show_installments, None, tr('คิดเงินแต่ละงวดตาม % ของมูลค่าสัญญา (ดึงตัวเลขจากเอกสารได้)'), doc=False)
+        self.act_qr = self._act("QR Code", "qrcode", T("add_qr"), None, tr('สร้าง QR Code จากลิงก์ไฟล์ แล้ววางบนหน้าให้ลูกค้า scan'))
+        self.act_img_tilt_l = self._act(tr('เอียงซ้าย'), "rotate-left", lambda: self._with_tab(lambda t: t.tilt_object(-15)), None, tr('เอียงรูปที่เลือกไปทางซ้าย 15° (หรือลากจุดวงกลมเหนือรูป)'))
+        self.act_img_tilt_r = self._act(tr('เอียงขวา'), "rotate-right", lambda: self._with_tab(lambda t: t.tilt_object(15)), None, tr('เอียงรูปที่เลือกไปทางขวา 15° (หรือลากจุดวงกลมเหนือรูป)'))
+        self.act_img_straight = self._act(tr('ปรับรูปให้ตรง'), "format-align-center", lambda: self._with_tab(lambda t: t.tilt_object(None)), None, tr('ยกเลิกการเอียง กลับเป็นแนวตรง'))
+        self.act_img_crop = self._act(tr('ครอปรูป'), "crop", T("crop_object"), None, tr('ตัดส่วนที่ไม่ต้องการของรูปที่เลือกออก'))
+        self.act_img_removebg = self._act(tr('ลบพื้นหลัง'), "image-remove", T("remove_bg_object"), None, tr('ทำพื้นหลังของรูปที่เลือกให้โปร่งใส (เหมาะกับลายเซ็น โลโก้ ตราประทับ)'))
+        self.act_obj_edit = self._act(tr('แก้ไข'), "pencil-outline", T("edit_object"), "F2", tr('แก้ไขข้อความของกล่องข้อความที่เลือก (ดับเบิลคลิกก็ได้)'))
+        self.act_select_all = self._act(tr('เลือกทั้งหน้า'), "select-all", self.select_all, "Ctrl+A", tr('เลือกข้อความทั้งหน้า'))
+        self.act_highlight_sel = self._act(tr('ไฮไลต์ข้อความที่เลือก'), "marker", lambda: self._tab_call("apply_markup_to_selection")("highlight"))
+        self.act_underline_sel = self._act(tr('ขีดเส้นใต้ข้อความที่เลือก'), "format-underline", lambda: self._tab_call("apply_markup_to_selection")("underline"))
+        self.act_strike_sel = self._act(tr('ขีดฆ่าข้อความที่เลือก'), "format-strikethrough", lambda: self._tab_call("apply_markup_to_selection")("strike"))
         # เครื่องมือ
         self.tool_group = QActionGroup(self)
         self.tool_group.setExclusive(True)
-        self.act_t_select = self._tool_act(Tool.SELECT, "เลือก", "cursor-text", "เลือก/คัดลอกข้อความ", "V")
-        self.act_t_hand = self._tool_act(Tool.HAND, "เลื่อน", "hand-back-right-outline", "ลากเพื่อเลื่อนหน้า (มือ)", "H")
-        self.act_t_hl = self._tool_act(Tool.HIGHLIGHT, "ไฮไลต์", "marker", "ไฮไลต์ข้อความ", "1")
-        self.act_t_ul = self._tool_act(Tool.UNDERLINE, "ขีดเส้นใต้", "format-underline", "ขีดเส้นใต้ข้อความ", "2")
-        self.act_t_st = self._tool_act(Tool.STRIKE, "ขีดฆ่า", "format-strikethrough", "ขีดฆ่าข้อความ", "3")
-        self.act_t_text = self._tool_act(Tool.TEXT, "ใส่ข้อความ", "format-text-variant", "ใส่ข้อความใหม่ลงบนหน้า", "T")
-        self.act_t_img = self._tool_act(Tool.IMAGE, "แทรกรูป", "image-plus-outline", "แทรกรูปภาพ/ลายเซ็น", "I")
-        self.act_t_pen = self._tool_act(Tool.PEN, "วาดเส้น", "draw", "วาดเส้นอิสระ/เซ็นชื่อ", "P")
-        self.act_t_edit = self._tool_act(Tool.EDIT_TEXT, "แก้ข้อความ", "text-box-edit-outline", "แก้ไขข้อความเดิมในเอกสาร", "E")
-        self.act_t_erase = self._tool_act(Tool.ERASE, "ลบ/ปิดทับ", "eraser", "ลบเนื้อหาในกรอบ (เทสีพื้นหลัง)", "X")
-        self.act_t_redact = self._tool_act(Tool.REDACT, "ปิดลับ", "card-account-details-star-outline", "ลบข้อมูลถาวรและปิดด้วยแถบดำ", "R")
+        self.act_t_select = self._tool_act(Tool.SELECT, tr('เลือก'), "cursor-text", tr('เลือก/คัดลอกข้อความ'), "V")
+        self.act_t_hand = self._tool_act(Tool.HAND, tr('เลื่อน'), "hand-back-right-outline", tr('ลากเพื่อเลื่อนหน้า (มือ)'), "H")
+        self.act_t_hl = self._tool_act(Tool.HIGHLIGHT, tr('ไฮไลต์'), "marker", tr('ไฮไลต์ข้อความ'), "1")
+        self.act_t_ul = self._tool_act(Tool.UNDERLINE, tr('ขีดเส้นใต้'), "format-underline", tr('ขีดเส้นใต้ข้อความ'), "2")
+        self.act_t_st = self._tool_act(Tool.STRIKE, tr('ขีดฆ่า'), "format-strikethrough", tr('ขีดฆ่าข้อความ'), "3")
+        self.act_t_text = self._tool_act(Tool.TEXT, tr('ใส่ข้อความ'), "format-text-variant", tr('ใส่ข้อความใหม่ลงบนหน้า'), "T")
+        self.act_t_img = self._tool_act(Tool.IMAGE, tr('แทรกรูป'), "image-plus-outline", tr('แทรกรูปภาพ/ลายเซ็น'), "I")
+        self.act_t_pen = self._tool_act(Tool.PEN, tr('วาดเส้น'), "draw", tr('วาดเส้นอิสระ/เซ็นชื่อ'), "P")
+        self.act_t_edit = self._tool_act(Tool.EDIT_TEXT, tr('แก้ข้อความ'), "text-box-edit-outline", tr('แก้ไขข้อความเดิมในเอกสาร'), "E")
+        self.act_t_erase = self._tool_act(Tool.ERASE, tr('ลบ/ปิดทับ'), "eraser", tr('ลบเนื้อหาในกรอบ (เทสีพื้นหลัง)'), "X")
+        self.act_t_redact = self._tool_act(Tool.REDACT, tr('ปิดลับ'), "card-account-details-star-outline", tr('ลบข้อมูลถาวรและปิดด้วยแถบดำ'), "R")
         self.act_t_select.setChecked(True)
         # หน้า
-        self.act_rotate_left = self._act("หมุนซ้าย", "rotate-left", lambda: self._tab_call("rotate")(-90), "Ctrl+L", "หมุนหน้าที่เลือกทวนเข็มนาฬิกา")
-        self.act_rotate_right = self._act("หมุนขวา", "rotate-right", lambda: self._tab_call("rotate")(90), "Ctrl+R", "หมุนหน้าที่เลือกตามเข็มนาฬิกา")
-        self.act_delete = self._act("ลบหน้า", "delete-outline", T("delete_pages"), "Ctrl+Del", "ลบหน้าที่เลือก")
-        self.act_insert_blank = self._act("แทรกหน้าว่าง", "file-plus-outline", T("insert_blank"), None, "แทรกหน้าว่างหลังหน้าที่เลือก")
-        self.act_duplicate = self._act("ทำสำเนาหน้า", "content-duplicate", T("duplicate"), None, "ทำสำเนาหน้าที่เลือก")
-        self.act_move_up = self._act("เลื่อนขึ้น", "arrow-up-bold-outline", lambda: self._tab_call("move")(-1), None, "เลื่อนหน้าที่เลือกขึ้น")
-        self.act_move_down = self._act("เลื่อนลง", "arrow-down-bold-outline", lambda: self._tab_call("move")(1), None, "เลื่อนหน้าที่เลือกลง")
-        self.act_insert_pdf = self._act("แทรกจากไฟล์", "file-import-outline", T("insert_pdf"), None, "แทรกหน้าจากไฟล์ PDF/รูปภาพอื่น")
-        self.act_split = self._act("แยกหน้า", "file-export-outline", T("split_pages"), None, "แยกบางหน้าออกเป็นไฟล์ใหม่")
-        self.act_export_img = self._act("ส่งออกเป็นรูป", "image-multiple-outline", T("export_images"), None, "ส่งออกหน้าเป็นไฟล์รูปภาพ")
-        self.act_about = self._act("เกี่ยวกับ", "information-outline", lambda: show_about(self), None, "เกี่ยวกับโปรแกรม", doc=False)
+        self.act_rotate_left = self._act(tr('หมุนซ้าย'), "rotate-left", lambda: self._tab_call("rotate")(-90), "Ctrl+L", tr('หมุนหน้าที่เลือกทวนเข็มนาฬิกา'))
+        self.act_rotate_right = self._act(tr('หมุนขวา'), "rotate-right", lambda: self._tab_call("rotate")(90), "Ctrl+R", tr('หมุนหน้าที่เลือกตามเข็มนาฬิกา'))
+        self.act_delete = self._act(tr('ลบหน้า'), "delete-outline", T("delete_pages"), "Ctrl+Del", tr('ลบหน้าที่เลือก'))
+        self.act_insert_blank = self._act(tr('แทรกหน้าว่าง'), "file-plus-outline", T("insert_blank"), None, tr('แทรกหน้าว่างหลังหน้าที่เลือก'))
+        self.act_duplicate = self._act(tr('ทำสำเนาหน้า'), "content-duplicate", T("duplicate"), None, tr('ทำสำเนาหน้าที่เลือก'))
+        self.act_move_up = self._act(tr('เลื่อนขึ้น'), "arrow-up-bold-outline", lambda: self._tab_call("move")(-1), None, tr('เลื่อนหน้าที่เลือกขึ้น'))
+        self.act_move_down = self._act(tr('เลื่อนลง'), "arrow-down-bold-outline", lambda: self._tab_call("move")(1), None, tr('เลื่อนหน้าที่เลือกลง'))
+        self.act_insert_pdf = self._act(tr('แทรกจากไฟล์'), "file-import-outline", T("insert_pdf"), None, tr('แทรกหน้าจากไฟล์ PDF/รูปภาพอื่น'))
+        self.act_split = self._act(tr('แยกหน้า'), "file-export-outline", T("split_pages"), None, tr('แยกบางหน้าออกเป็นไฟล์ใหม่'))
+        self.act_export_img = self._act(tr('ส่งออกเป็นรูป'), "image-multiple-outline", T("export_images"), None, tr('ส่งออกหน้าเป็นไฟล์รูปภาพ'))
+        self.act_about = self._act(tr('เกี่ยวกับ'), "information-outline", lambda: show_about(self), None, tr('เกี่ยวกับโปรแกรม'), doc=False)
 
     def _tab_call(self, name: str):
         """คืนฟังก์ชันที่เรียกเมธอดของแท็บปัจจุบัน (รองรับ 'view.xxx')"""
@@ -232,34 +243,46 @@ class MainWindow(QMainWindow):
         self.ribbon = Ribbon()
         A = self
         L = lambda act: ("low", act)      # เมนูรอง: จอแคบจะย้ายเข้าปุ่ม "เพิ่มเติม"
-        self.ribbon.add_tab("หน้าแรก", [
-            ("ไฟล์", [A.act_open, A.act_save, L(A.act_save_as), L(A.act_close)]),
-            ("พิมพ์", [A.act_print, L(A.act_preview), L(A.act_print_sys)]),
-            ("รวม", [A.act_merge]),
-            ("ความปลอดภัย", [A.act_protect]),
-            ("นำเสนอ", [A.act_present, L(A.act_present_cur), L(A.act_present_set)]),
-            ("คำนวณ", [A.act_calc, L(A.act_installments)]),
-            ("ประวัติ", [A.act_undo, A.act_redo]),
-            ("มุมมอง", [L(A.act_zoom_in), L(A.act_zoom_out), A.act_fit_width, L(A.act_fit_page), A.act_find, L(A.act_thumbs)]),
+        self.ribbon.add_tab(tr('หน้าแรก'), [
+            (tr('ไฟล์'), [A.act_open, A.act_save, L(A.act_save_as), L(A.act_close)]),
+            (tr('พิมพ์'), [A.act_print]),
+            (tr('รวม'), [A.act_merge]),
+            (tr('ความปลอดภัย'), [A.act_protect]),
+            (tr('นำเสนอ'), [A.act_present, L(A.act_present_cur), L(A.act_present_set)]),
+            (tr('คำนวณ'), [A.act_calc, L(A.act_installments)]),
+            (tr('ประวัติ'), [A.act_undo, A.act_redo]),
+            (tr('มุมมอง'), [L(A.act_zoom_in), L(A.act_zoom_out), A.act_fit_width, L(A.act_fit_page), A.act_find, L(A.act_thumbs)]),
         ])
-        self.ribbon.add_tab("แก้ไข", [
-            ("เครื่องมือ", [A.act_t_select, A.act_t_hand]),
-            ("มาร์กอัป", [A.act_t_hl, L(A.act_t_ul), L(A.act_t_st)]),
-            ("แทรก", [A.act_t_text, A.act_t_img, A.act_t_pen, L(A.act_watermark), L(A.act_qr)]),
-            ("วัตถุที่เลือก", [A.act_obj_edit, L(A.act_img_crop), L(A.act_img_removebg), A.act_copy, A.act_paste, L(A.act_obj_dup), A.act_obj_delete]),
-            ("แก้ไข / ลบ", [A.act_t_edit, A.act_t_erase, L(A.act_t_redact)]),
-            ("ประวัติ", [A.act_undo, A.act_redo]),
+        self.ribbon.add_tab(tr('แก้ไข'), [
+            (tr('เครื่องมือ'), [A.act_t_select, A.act_t_hand]),
+            (tr('มาร์กอัป'), [A.act_t_hl, L(A.act_t_ul), L(A.act_t_st)]),
+            (tr('แทรก'), [A.act_t_text, A.act_t_img, A.act_t_pen, L(A.act_watermark), L(A.act_qr)]),
+            (tr('วัตถุที่เลือก'), [A.act_obj_edit, A.act_img_tilt_l, A.act_img_tilt_r, L(A.act_img_straight), L(A.act_img_crop), L(A.act_img_removebg), A.act_copy, A.act_paste, L(A.act_obj_dup), A.act_obj_delete]),
+            (tr('แก้ไข / ลบ'), [A.act_t_edit, A.act_t_erase, L(A.act_t_redact)]),
+            (tr('ประวัติ'), [A.act_undo, A.act_redo]),
         ])
-        self.ribbon.add_tab("จัดการหน้า", [
-            ("หมุน", [A.act_rotate_left, A.act_rotate_right]),
-            ("จัดหน้า", [L(A.act_insert_blank), L(A.act_duplicate), A.act_delete, L(A.act_move_up), L(A.act_move_down)]),
-            ("ไฟล์อื่น", [A.act_insert_pdf, L(A.act_split), L(A.act_export_img)]),
-            ("รวม", [A.act_merge]),
+        self.ribbon.add_tab(tr('จัดการหน้า'), [
+            (tr('หมุน'), [A.act_rotate_left, A.act_rotate_right]),
+            (tr('จัดหน้า'), [L(A.act_insert_blank), L(A.act_duplicate), A.act_delete, L(A.act_move_up), L(A.act_move_down)]),
+            (tr('ไฟล์อื่น'), [A.act_insert_pdf, L(A.act_split), L(A.act_export_img)]),
+            (tr('รวม'), [A.act_merge]),
         ])
         about = QToolButton()
         about.setDefaultAction(self.act_about)
         about.setIconSize(QSize(22, 22))
         self.ribbon.top_right.addWidget(about)
+        lang_btn = QToolButton()
+        lang_btn.setText(LANG.upper())
+        lang_btn.setToolTip(tr('ภาษา / Language'))
+        lang_btn.setPopupMode(QToolButton.InstantPopup)
+        lang_menu = QMenu(lang_btn)
+        for code, label in LANGS.items():
+            a = lang_menu.addAction(label)
+            a.setCheckable(True)
+            a.setChecked(code == LANG)
+            a.triggered.connect(lambda _=False, c=code: self._change_language(c))
+        lang_btn.setMenu(lang_menu)
+        self.ribbon.top_right.addWidget(lang_btn)
         lay.addWidget(self.ribbon)
 
         self.options = OptionsBar()
@@ -292,7 +315,7 @@ class MainWindow(QMainWindow):
     def _build_statusbar(self) -> None:
         sb = self.statusBar()
         sb.setSizeGripEnabled(False)
-        self.msg = QLabel("พร้อมใช้งาน")
+        self.msg = QLabel(tr('พร้อมใช้งาน'))
         self.msg.setStyleSheet(f"color:{MUTED}; padding-left:10px;")
         sb.addWidget(self.msg, 1)
         self.copyright = QLabel(COPYRIGHT)
@@ -303,7 +326,7 @@ class MainWindow(QMainWindow):
         h = QHBoxLayout(box)
         h.setContentsMargins(0, 2, 12, 2)
         h.setSpacing(6)
-        lbl = QLabel("หน้า")
+        lbl = QLabel(tr('หน้า'))
         lbl.setStyleSheet(f"color:{MUTED};")
         self.page_spin = QLineEdit("1")
         self.page_spin.setValidator(QIntValidator(1, 99999))
@@ -315,17 +338,17 @@ class MainWindow(QMainWindow):
         for w in (lbl, self.page_spin, self.page_total):
             h.addWidget(w)
         h.addSpacing(18)
-        zo = self._small_btn("minus", "ซูมออก", self.act_zoom_out)
+        zo = self._small_btn("minus", tr('ซูมออก'), self.act_zoom_out)
         self.zoom_slider = QSlider(Qt.Orientation.Horizontal)
         self.zoom_slider.setRange(10, 400)
         self.zoom_slider.setFixedWidth(150)
         self.zoom_slider.valueChanged.connect(lambda v: self._tab_call("view.set_zoom")(v / 75.0))
-        zi = self._small_btn("plus", "ซูมเข้า", self.act_zoom_in)
+        zi = self._small_btn("plus", tr('ซูมเข้า'), self.act_zoom_in)
         self.zoom_lbl = QLabel("100%")
         self.zoom_lbl.setFixedWidth(46)
         self.zoom_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        fw = self._small_btn("arrow-expand-horizontal", "พอดีกว้าง", self.act_fit_width)
-        fp = self._small_btn("fit-to-page-outline", "พอดีหน้า", self.act_fit_page)
+        fw = self._small_btn("arrow-expand-horizontal", tr('พอดีกว้าง'), self.act_fit_width)
+        fp = self._small_btn("fit-to-page-outline", tr('พอดีหน้า'), self.act_fit_page)
         for w in (zo, self.zoom_slider, zi, self.zoom_lbl, fw, fp):
             h.addWidget(w)
         sb.addPermanentWidget(box)
@@ -380,7 +403,7 @@ class MainWindow(QMainWindow):
         if i < 0:
             return
         self.tabs.setTabText(i, tab.title())
-        self.tabs.setTabToolTip(i, tab.model.path or "ยังไม่ได้บันทึก")
+        self.tabs.setTabToolTip(i, tab.model.path or tr('ยังไม่ได้บันทึก'))
         if tab is self.current_tab():
             self._update_window_title()
 
@@ -411,7 +434,7 @@ class MainWindow(QMainWindow):
 
     # ───────────────────────── เปิดไฟล์ ─────────────────────────
     def open_dialog(self) -> None:
-        files, _ = QFileDialog.getOpenFileNames(self, "เปิดไฟล์", self.start_dir(), PDF_FILTER)
+        files, _ = QFileDialog.getOpenFileNames(self, tr('เปิดไฟล์'), self.start_dir(), PDF_FILTER)
         if files:
             self.open_files(files)
 
@@ -419,7 +442,7 @@ class MainWindow(QMainWindow):
         for p in paths:
             p = str(Path(p))
             if not os.path.exists(p):
-                QMessageBox.warning(self, "ไม่พบไฟล์", p)
+                QMessageBox.warning(self, tr('ไม่พบไฟล์'), p)
                 continue
             for i, t in enumerate(self.all_tabs()):
                 if t.model.path and os.path.normcase(os.path.abspath(t.model.path)) == os.path.normcase(os.path.abspath(p)):
@@ -443,9 +466,9 @@ class MainWindow(QMainWindow):
                 if pw is None:
                     return None
             except Exception as e:
-                QMessageBox.warning(self, "เปิดไฟล์ไม่ได้", f"{Path(path).name}\n\nไฟล์อาจเสียหายหรือไม่ใช่ไฟล์ PDF\n({e})")
+                QMessageBox.warning(self, tr('เปิดไฟล์ไม่ได้'), tr('{0}\n\nไฟล์อาจเสียหายหรือไม่ใช่ไฟล์ PDF\n({1})').format((Path(path).name), (e)))
                 return None
-        QMessageBox.warning(self, "รหัสผ่านไม่ถูกต้อง", "ใส่รหัสผ่านผิดหลายครั้ง")
+        QMessageBox.warning(self, tr('รหัสผ่านไม่ถูกต้อง'), tr('ใส่รหัสผ่านผิดหลายครั้ง'))
         return None
 
     def merge(self) -> None:
@@ -456,7 +479,7 @@ class MainWindow(QMainWindow):
         dlg = MergeDialog(self, initial, self.start_dir())
         if dlg.exec() == MergeDialog.DialogCode.Accepted and dlg.result_path:
             self.remember_dir(dlg.result_path)
-            self.show_message(f"รวมไฟล์สำเร็จ ({dlg.result_pages} หน้า): {dlg.result_path}")
+            self.show_message(tr('รวมไฟล์สำเร็จ ({0} หน้า): {1}').format((dlg.result_pages), (dlg.result_path)))
             if dlg.chk_open.isChecked():
                 self.open_files([dlg.result_path])
 
@@ -468,9 +491,9 @@ class MainWindow(QMainWindow):
         kw = dlg.values()
         try:
             if not dlg.many and t is not None:
-                base = Path(t.model.path).stem if t.model.path else "เอกสาร"
+                base = Path(t.model.path).stem if t.model.path else tr('เอกสาร')
                 folder = str(Path(t.model.path).parent) if t.model.path else self.start_dir()
-                out, _ = QFileDialog.getSaveFileName(self, "บันทึกไฟล์ที่ตั้งรหัสผ่าน",
+                out, _ = QFileDialog.getSaveFileName(self, tr('บันทึกไฟล์ที่ตั้งรหัสผ่าน'),
                                                      str(Path(folder) / f"{base}_protected.pdf"), "PDF (*.pdf)")
                 if not out:
                     return
@@ -479,11 +502,11 @@ class MainWindow(QMainWindow):
                 with t.model.baked() as d:
                     ops.save_protected(d, out, **kw)
                 self.remember_dir(out)
-                self.show_message(f"บันทึกไฟล์ที่มีรหัสผ่านแล้ว: {out}")
-                QMessageBox.information(self, "ตั้งรหัสผ่านสำเร็จ",
-                                        f"บันทึกแล้ว:\n{out}\n\nไฟล์เปิดอยู่ในโปรแกรมยังเป็นฉบับไม่มีรหัสผ่าน — แจกไฟล์ที่ลงท้าย _protected ให้พนักงาน")
+                self.show_message(tr('บันทึกไฟล์ที่มีรหัสผ่านแล้ว: {0}').format((out)))
+                QMessageBox.information(self, tr('ตั้งรหัสผ่านสำเร็จ'),
+                                        tr('บันทึกแล้ว:\n{0}\n\nไฟล์เปิดอยู่ในโปรแกรมยังเป็นฉบับไม่มีรหัสผ่าน — แจกไฟล์ที่ลงท้าย _protected ให้พนักงาน').format((out)))
                 return
-            folder = QFileDialog.getExistingDirectory(self, "เลือกโฟลเดอร์สำหรับไฟล์ที่ตั้งรหัสผ่านแล้ว", self.start_dir())
+            folder = QFileDialog.getExistingDirectory(self, tr('เลือกโฟลเดอร์สำหรับไฟล์ที่ตั้งรหัสผ่านแล้ว'), self.start_dir())
             if not folder:
                 return
             ok, bad = 0, []
@@ -492,14 +515,14 @@ class MainWindow(QMainWindow):
                     ops.protect_file(f, Path(folder) / f"{Path(f).stem}_protected.pdf", **kw)
                     ok += 1
                 except PermissionError:
-                    bad.append(f"{Path(f).name} — มีรหัสผ่านอยู่แล้ว (เปิดในโปรแกรมด้วยรหัสเดิมแล้ว 'ตั้งรหัสผ่าน' ใหม่)")
+                    bad.append(tr("{0} — มีรหัสผ่านอยู่แล้ว (เปิดในโปรแกรมด้วยรหัสเดิมแล้ว 'ตั้งรหัสผ่าน' ใหม่)").format((Path(f).name)))
                 except Exception as e:
                     bad.append(f"{Path(f).name} — {e}")
-            msg = f"ตั้งรหัสผ่านสำเร็จ {ok} ไฟล์ ที่ {folder}"
+            msg = tr('ตั้งรหัสผ่านสำเร็จ {0} ไฟล์ ที่ {1}').format((ok), (folder))
             self.show_message(msg)
-            QMessageBox.information(self, "ตั้งรหัสผ่านเสร็จแล้ว", msg + (("\n\nไม่สำเร็จ:\n" + "\n".join(bad)) if bad else ""))
+            QMessageBox.information(self, tr('ตั้งรหัสผ่านเสร็จแล้ว'), msg + ((tr('\n\nไม่สำเร็จ:\n') + "\n".join(bad)) if bad else ""))
         except Exception as e:
-            QMessageBox.critical(self, "ตั้งรหัสผ่านไม่สำเร็จ", str(e))
+            QMessageBox.critical(self, tr('ตั้งรหัสผ่านไม่สำเร็จ'), str(e))
 
     # ───────────────────────── คำสั่งทั่วไป ─────────────────────────
     def undo(self) -> None:
@@ -519,7 +542,7 @@ class MainWindow(QMainWindow):
         if t.view.selected_objects():
             t.copy_object()
         elif t.view.copy_selection():
-            self.show_message("คัดลอกข้อความแล้ว")
+            self.show_message(tr('คัดลอกข้อความแล้ว'))
 
     def select_all(self) -> None:
         t = self.current_tab()
@@ -554,7 +577,7 @@ class MainWindow(QMainWindow):
         dlg = PresentOptionsDialog(self, PresentOptions.load())
         if dlg.exec() == PresentOptionsDialog.DialogCode.Accepted:
             dlg.values().save()
-            self.show_message("บันทึกการตั้งค่านำเสนอแล้ว")
+            self.show_message(tr('บันทึกการตั้งค่านำเสนอแล้ว'))
 
     def _front(self, dlg) -> None:
         dlg.show()
@@ -582,7 +605,7 @@ class MainWindow(QMainWindow):
     def _with_tab(self, fn) -> None:
         t = self.current_tab()
         if t is None:
-            self.show_message("เปิดเอกสารก่อนจึงจะวางลงหน้าได้")
+            self.show_message(tr('เปิดเอกสารก่อนจึงจะวางลงหน้าได้'))
             return
         fn(t)
         self.activateWindow()
@@ -637,7 +660,7 @@ class MainWindow(QMainWindow):
         for a in (self.act_obj_dup, self.act_obj_delete, self.act_obj_front, self.act_obj_back):
             a.setEnabled(bool(objs))
         self.act_obj_edit.setEnabled(obj is not None and obj.is_text)
-        for a in (self.act_img_crop, self.act_img_removebg):
+        for a in (self.act_img_crop, self.act_img_removebg, self.act_img_tilt_l, self.act_img_tilt_r, self.act_img_straight):
             a.setEnabled(obj is not None and not obj.is_text)
         self.act_save.setEnabled(True)
         sp = self.page_spin
@@ -677,6 +700,20 @@ class MainWindow(QMainWindow):
             self.open_files(files)
 
     # ───────────────────────── ปิดโปรแกรม ─────────────────────────
+    def _change_language(self, code: str) -> None:
+        if code == LANG:
+            return
+        r = QMessageBox.question(
+            self, tr('ภาษา / Language'),
+            tr('ต้องปิดและเปิดโปรแกรมใหม่เพื่อเปลี่ยนภาษา ดำเนินการต่อหรือไม่?'))
+        if r != QMessageBox.Yes:
+            return
+        set_lang(code)
+        self._restart_after_close = True
+        self.close()
+        if self.isVisible():          # ผู้ใช้กดยกเลิกตอนถามบันทึกไฟล์
+            self._restart_after_close = False
+
     def closeEvent(self, ev):  # noqa: N802
         for t in self.all_tabs():
             self.tabs.setCurrentWidget(t)
@@ -685,3 +722,5 @@ class MainWindow(QMainWindow):
                 return
         self.settings.setValue("geometry", self.saveGeometry())
         ev.accept()
+        if getattr(self, "_restart_after_close", False):
+            restart_app()

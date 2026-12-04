@@ -41,7 +41,7 @@ def pack(base_pdf: bytes, objs: list[FloatObj], dg: str) -> bytes:
         z.writestr("base.pdf", base_pdf)
         for n, o in enumerate(objs):
             item = {"kind": o.kind, "page": o.page, "x": o.x, "y": o.y, "w": o.w, "h": o.h,
-                    "text": o.text, "style": o.style.__dict__}
+                    "text": o.text, "style": o.style.__dict__, "angle": o.angle}
             if o.data:
                 item["file"] = f"obj{n}.bin"
                 z.writestr(item["file"], o.data)
@@ -72,7 +72,7 @@ def try_restore(doc: pymupdf.Document) -> tuple[bytes, list[FloatObj]] | None:
             style = TextStyle(**{k: v for k, v in it.get("style", {}).items() if k in fields})
             data = z.read(it["file"]) if it.get("file") else b""
             objs.append(FloatObj(it["kind"], int(it["page"]), float(it["x"]), float(it["y"]),
-                                 float(it["w"]), float(it["h"]), data=data, text=it.get("text", ""), style=style))
+                                 float(it["w"]), float(it["h"]), data=data, text=it.get("text", ""), style=style, angle=float(it.get("angle", 0.0))))
         return base, objs
     except Exception:
         return None

@@ -25,7 +25,7 @@ FALLBACK_FAMILIES = ["Leelawadee UI", "Tahoma", "Segoe UI", "Sarabun", "Noto San
 
 
 def load_fonts() -> str:
-    """โหลดฟอนต์ Prompt ที่แถมมากับโปรแกรม (ไม่ต้องติดตั้งในเครื่อง) คืนชื่อ family ที่ใช้ได้"""
+    """โหลดฟอนต์ Noto Sans Thai / Noto Sans ที่แถมมากับโปรแกรม (ไม่ต้องติดตั้งในเครื่อง) คืนชื่อ family ที่ใช้ได้"""
     from .config import FONT_FAMILY, resource_path
 
     d = resource_path("assets", "fonts")
@@ -36,11 +36,11 @@ def load_fonts() -> str:
 
 
 def apply_app_font(app) -> None:
-    from .config import FONT_FAMILY
+    from .config import LATIN_FAMILY
 
     prompt = load_fonts()
     available = set(QFontDatabase.families())
-    fam = ([prompt] if prompt else []) + [f for f in FALLBACK_FAMILIES if f in available]
+    fam = ([prompt] if prompt else []) + ([LATIN_FAMILY] if LATIN_FAMILY in available else []) + [f for f in FALLBACK_FAMILIES if f in available and f != prompt]
     font = QFont(fam[0] if fam else app.font().family())
     font.setFamilies(fam)
     font.setPointSizeF(10)
@@ -85,7 +85,7 @@ def stylesheet() -> str:
     chevron = make_chevron_png()
     return f"""
 * {{ outline: 0; }}
-QWidget {{ color: {TEXT}; font-family: "Prompt", "Leelawadee UI", "Tahoma"; }}
+QWidget {{ color: {TEXT}; font-family: "Noto Sans Thai", "Noto Sans", "Leelawadee UI", "Tahoma"; }}
 QMainWindow, QDialog {{ background: {BG}; }}
 QToolTip {{ background: #1F2533; color: white; border: 0; padding: 5px 8px; border-radius: 6px; }}
 

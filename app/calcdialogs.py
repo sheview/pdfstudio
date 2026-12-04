@@ -1,6 +1,8 @@
 """เครื่องคิดเลข + ตารางคิดงวดเงินตามสัญญา (หน้าต่างลอย เปิดค้างไว้ดูสัญญาไปด้วยได้)"""
 from __future__ import annotations
 
+from .i18n import tr
+
 from decimal import Decimal
 from typing import Callable
 
@@ -43,7 +45,7 @@ class CalculatorDialog(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("เครื่องคิดเลข")
+        self.setWindowTitle(tr('เครื่องคิดเลข'))
         _tool_window(self)
         self.setMinimumWidth(360)
         self.last: Decimal | None = None
@@ -51,7 +53,7 @@ class CalculatorDialog(QDialog):
         lay.setContentsMargins(16, 14, 16, 14)
         lay.setSpacing(8)
         self.expr = QLineEdit()
-        self.expr.setPlaceholderText("พิมพ์ได้เลย เช่น 12,500,000 × 30%")
+        self.expr.setPlaceholderText(tr('พิมพ์ได้เลย เช่น 12,500,000 × 30%'))
         self.expr.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.expr.setMinimumHeight(40)
         f = self.expr.font(); f.setPointSizeF(14); self.expr.setFont(f)
@@ -96,20 +98,20 @@ class CalculatorDialog(QDialog):
             b = QPushButton(txt)
             b.setMinimumHeight(40)
             b.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            b.setToolTip("บวก VAT 7% เข้ากับผลลัพธ์" if c == 0 else "แยก VAT 7% ออกจากราคารวม (หารด้วย 1.07)")
+            b.setToolTip(tr('บวก VAT 7% เข้ากับผลลัพธ์') if c == 0 else tr('แยก VAT 7% ออกจากราคารวม (หารด้วย 1.07)'))
             b.clicked.connect(lambda _=False, f=fn: f())
             grid.addWidget(b, 5, 2 + c)
         lay.addLayout(grid)
 
         row = QHBoxLayout()
-        cp = QPushButton("คัดลอกผล")
+        cp = QPushButton(tr('คัดลอกผล'))
         cp.clicked.connect(self.copy_result)
-        ins = QPushButton("วางผลลงหน้าเอกสาร")
+        ins = QPushButton(tr('วางผลลงหน้าเอกสาร'))
         ins.clicked.connect(self.insert_result)
         row.addWidget(cp)
         row.addWidget(ins)
         lay.addLayout(row)
-        hl = QLabel("ประวัติ (ดับเบิลคลิกเพื่อนำกลับมาคิดต่อ)")
+        hl = QLabel(tr('ประวัติ (ดับเบิลคลิกเพื่อนำกลับมาคิดต่อ)'))
         hl.setStyleSheet(f"color:{MUTED};")
         lay.addWidget(hl)
         self.history = QListWidget()
@@ -192,11 +194,11 @@ class CalculatorDialog(QDialog):
 
 
 # ───────────────────────── คิดงวดเงิน ─────────────────────────
-COLS = ["งวด", "% ของสัญญา", "ก่อน VAT", "VAT", "รวม VAT", "หัก ณ ที่จ่าย", "ยอดรับสุทธิ"]
+COLS = [tr('งวด'), tr('% ของสัญญา'), tr('ก่อน VAT'), "VAT", tr('รวม VAT'), tr('หัก ณ ที่จ่าย'), tr('ยอดรับสุทธิ')]
 
 
 def render_table_png(title: str, header: list[str], rows: list[list[str]], foot: list[str] | None, scale: float = 2.0) -> bytes:
-    """วาดตารางเป็นรูปภาพ (พื้นขาว) เพื่อวางลงหน้า PDF — ใช้ฟอนต์ของโปรแกรม (Prompt)"""
+    """วาดตารางเป็นรูปภาพ (พื้นขาว) เพื่อวางลงหน้า PDF — ใช้ฟอนต์ของโปรแกรม (Noto Sans Thai)"""
     from PySide6.QtCore import QBuffer, QIODevice
     font = QFont(QGuiApplication.font().family())
     font.setPixelSize(15)
@@ -257,7 +259,7 @@ class InstallmentDialog(QDialog):
 
     def __init__(self, parent=None, page_text: Callable[[], str] | None = None, selected_text: Callable[[], str] | None = None):
         super().__init__(parent)
-        self.setWindowTitle("คิดงวดเงินตามสัญญา")
+        self.setWindowTitle(tr('คิดงวดเงินตามสัญญา'))
         _tool_window(self)
         self.resize(920, 560)
         self._page_text, self._selected_text = page_text, selected_text
@@ -265,23 +267,23 @@ class InstallmentDialog(QDialog):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(18, 14, 18, 14)
         lay.setSpacing(8)
-        lay.addWidget(_title("คิดงวดเงินตามสัญญา", "ใส่มูลค่าสัญญาและ % ของแต่ละงวด ระบบคำนวณเป็นจำนวนเงินให้ — หรือกด “ดึงจากเอกสาร” ให้ช่วยหาตัวเลข (ต้องตรวจทานเองเสมอ)"))
+        lay.addWidget(_title(tr('คิดงวดเงินตามสัญญา'), tr('ใส่มูลค่าสัญญาและ % ของแต่ละงวด ระบบคำนวณเป็นจำนวนเงินให้ — หรือกด “ดึงจากเอกสาร” ให้ช่วยหาตัวเลข (ต้องตรวจทานเองเสมอ)')))
 
         top = QHBoxLayout()
-        top.addWidget(QLabel("มูลค่าสัญญา (บาท)"))
+        top.addWidget(QLabel(tr('มูลค่าสัญญา (บาท)')))
         self.amount = QLineEdit()
-        self.amount.setPlaceholderText("เช่น 1,234,567.89  หรือพิมพ์สูตรได้ เช่น 500000*3")
+        self.amount.setPlaceholderText(tr('เช่น 1,234,567.89  หรือพิมพ์สูตรได้ เช่น 500000*3'))
         self.amount.setMinimumWidth(220)
         top.addWidget(self.amount)
         self.vat = QComboBox()
-        self.vat.addItem("ไม่คิด VAT", ("none", 0))
-        self.vat.addItem("VAT 7% — มูลค่าสัญญา “ยังไม่รวม” VAT", ("excl", 7))
-        self.vat.addItem("VAT 7% — มูลค่าสัญญา “รวม VAT แล้ว”", ("incl", 7))
+        self.vat.addItem(tr('ไม่คิด VAT'), ("none", 0))
+        self.vat.addItem(tr('VAT 7% — มูลค่าสัญญา “ยังไม่รวม” VAT'), ("excl", 7))
+        self.vat.addItem(tr('VAT 7% — มูลค่าสัญญา “รวม VAT แล้ว”'), ("incl", 7))
         top.addWidget(self.vat)
-        top.addWidget(QLabel("หัก ณ ที่จ่าย"))
+        top.addWidget(QLabel(tr('หัก ณ ที่จ่าย')))
         self.wht = QComboBox()
         self.wht.setEditable(True)
-        for t in ("ไม่หัก", "1%", "2%", "3%", "5%"):
+        for t in (tr('ไม่หัก'), "1%", "2%", "3%", "5%"):
             self.wht.addItem(t)
         self.wht.setMinimumWidth(90)
         top.addWidget(self.wht)
@@ -290,18 +292,18 @@ class InstallmentDialog(QDialog):
 
         bar = QHBoxLayout()
         self.preset = QComboBox()
-        self.preset.addItem("ตั้งสัดส่วนสำเร็จรูป…")
+        self.preset.addItem(tr('ตั้งสัดส่วนสำเร็จรูป…'))
         for k in calc.PRESETS:
             self.preset.addItem(k)
         self.preset.activated.connect(self._apply_preset)
         bar.addWidget(self.preset)
-        for txt, fn in (("+ เพิ่มงวด", self.add_row), ("− ลบงวดที่เลือก", self.del_row)):
+        for txt, fn in ((tr('+ เพิ่มงวด'), self.add_row), (tr('− ลบงวดที่เลือก'), self.del_row)):
             b = QPushButton(txt)
             b.clicked.connect(lambda _=False, f=fn: f())
             bar.addWidget(b)
         bar.addStretch(1)
-        self.btn_sel = QPushButton("ดึงจากข้อความที่เลือก")
-        self.btn_page = QPushButton("ดึงจากหน้านี้")
+        self.btn_sel = QPushButton(tr('ดึงจากข้อความที่เลือก'))
+        self.btn_page = QPushButton(tr('ดึงจากหน้านี้'))
         self.btn_sel.clicked.connect(lambda: self.extract(True))
         self.btn_page.clicked.connect(lambda: self.extract(False))
         bar.addWidget(self.btn_sel)
@@ -322,13 +324,13 @@ class InstallmentDialog(QDialog):
         lay.addWidget(self.status)
         row = QHBoxLayout()
         row.addStretch(1)
-        for txt, fn, primary in (("คัดลอก (วางลง Excel ได้)", self.copy_table, False), ("วางตารางลงหน้าเอกสาร", self.insert_table, True)):
+        for txt, fn, primary in ((tr('คัดลอก (วางลง Excel ได้)'), self.copy_table, False), (tr('วางตารางลงหน้าเอกสาร'), self.insert_table, True)):
             b = QPushButton(txt)
             if primary:
                 b.setObjectName("Primary")
             b.clicked.connect(lambda _=False, f=fn: f())
             row.addWidget(b)
-        close = QPushButton("ปิด")
+        close = QPushButton(tr('ปิด'))
         close.clicked.connect(self.close)
         row.addWidget(close)
         lay.addLayout(row)
@@ -351,7 +353,7 @@ class InstallmentDialog(QDialog):
         self._busy = True
         r = self.table.rowCount()
         self.table.insertRow(r)
-        n = QTableWidgetItem(name or f"งวดที่ {r + 1}")
+        n = QTableWidgetItem(name or tr('งวดที่ {0}').format((r + 1)))
         p = QTableWidgetItem("" if pct is None else fmt_num(pct))
         p.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         self.table.setItem(r, 0, n)
@@ -387,22 +389,22 @@ class InstallmentDialog(QDialog):
         try:
             amount = calc.evaluate(self.amount.text()) if self.amount.text().strip() else None
         except CalcError as e:
-            amount, err = None, f"มูลค่าสัญญา: {e}"
+            amount, err = None, tr('มูลค่าสัญญา: {0}').format((e))
         rows: list[tuple[str, Decimal]] = []
         for r in range(self.table.rowCount()):
-            name = self.table.item(r, 0).text().strip() or f"งวดที่ {r + 1}"
+            name = self.table.item(r, 0).text().strip() or tr('งวดที่ {0}').format((r + 1))
             txt = self.table.item(r, 1).text().strip().replace("%", "")
             try:
                 pct = calc.evaluate(txt) if txt else Decimal(0)
             except CalcError:
-                pct, err = Decimal(0), f"{name}: % ไม่ถูกต้อง"
+                pct, err = Decimal(0), tr('{0}: % ไม่ถูกต้อง').format((name))
             rows.append((name, pct))
         return amount, rows, err
 
     def _wht_rate(self) -> Decimal:
         t = calc.to_ascii_digits(self.wht.currentText()).replace("%", "").strip()
         try:
-            return Decimal(0) if t in ("", "ไม่หัก") else Decimal(t)
+            return Decimal(0) if t in ("", tr('ไม่หัก')) else Decimal(t)
         except Exception:
             return Decimal(0)
 
@@ -432,7 +434,7 @@ class InstallmentDialog(QDialog):
                 for r in range(self.table.rowCount()):
                     for c in range(2, len(COLS)):
                         self._set_ro(r, c, "")
-                self.status.setText(err or "กรอกมูลค่าสัญญาเพื่อคำนวณ")
+                self.status.setText(err or tr('กรอกมูลค่าสัญญาเพื่อคำนวณ'))
                 self.status.setStyleSheet(f"color:{MUTED};")
                 return
             res, sums = out
@@ -442,11 +444,11 @@ class InstallmentDialog(QDialog):
                     self._set_ro(r, c, v)
             tp = sums["pct"]
             if tp == 100:
-                msg, col = f"รวม 100% ✓   ยอดรวมทุกงวด {fmt_money(sums['gross'] if show_vat else sums['base'])} บาท", "#2B8A3E"
+                msg, col = tr('รวม 100% ✓   ยอดรวมทุกงวด {0} บาท').format((fmt_money(sums['gross'] if show_vat else sums['base']))), "#2B8A3E"
             elif tp < 100:
-                msg, col = f"รวม {fmt_num(tp)}% — ยังขาดอีก {fmt_num(100 - tp)}% (ยังไม่ครบสัญญา)", "#E8590C"
+                msg, col = tr('รวม {0}% — ยังขาดอีก {1}% (ยังไม่ครบสัญญา)').format((fmt_num(tp)), (fmt_num(100 - tp))), "#E8590C"
             else:
-                msg, col = f"รวม {fmt_num(tp)}% — เกินสัญญา {fmt_num(tp - 100)}%", "#D6336C"
+                msg, col = tr('รวม {0}% — เกินสัญญา {1}%').format((fmt_num(tp)), (fmt_num(tp - 100))), "#D6336C"
             if err:
                 msg, col = err, "#D6336C"
             self.status.setText(msg)
@@ -458,33 +460,33 @@ class InstallmentDialog(QDialog):
     def extract(self, selected: bool) -> None:
         text = (self._selected_text() if selected else self._page_text()) if (self._selected_text and self._page_text) else ""
         if not text.strip():
-            QMessageBox.information(self, "ดึงตัวเลข", "ไม่พบข้อความ — ลองลากคลุมข้อความที่ต้องการในเอกสารก่อน" if selected
-                                    else "หน้านี้ไม่มีข้อความให้ดึง (อาจเป็นภาพสแกน) — กรอกตัวเลขเองได้เลย")
+            QMessageBox.information(self, tr('ดึงตัวเลข'), tr('ไม่พบข้อความ — ลองลากคลุมข้อความที่ต้องการในเอกสารก่อน') if selected
+                                    else tr('หน้านี้ไม่มีข้อความให้ดึง (อาจเป็นภาพสแกน) — กรอกตัวเลขเองได้เลย'))
             return
         found = calc.extract_contract_numbers(text)
         if not found.amounts and not found.installments:
-            QMessageBox.information(self, "ดึงตัวเลข", "ไม่พบจำนวนเงิน (…บาท) หรืองวดที่ระบุ % ในข้อความนี้ — กรอกเองได้เลย")
+            QMessageBox.information(self, tr('ดึงตัวเลข'), tr('ไม่พบจำนวนเงิน (…บาท) หรืองวดที่ระบุ % ในข้อความนี้ — กรอกเองได้เลย'))
             return
         done = []
         if found.amounts:
-            items = [f"{fmt_money(v)} บาท    ({ctx})" for v, ctx in found.amounts[:12]]
-            choice, ok = QInputDialog.getItem(self, "เลือกมูลค่าสัญญา", "พบจำนวนเงินเหล่านี้ในเอกสาร — เลือกอันที่เป็นมูลค่าสัญญา:", items, 0, False)
+            items = [tr('{0} บาท    ({1})').format((fmt_money(v)), (ctx)) for v, ctx in found.amounts[:12]]
+            choice, ok = QInputDialog.getItem(self, tr('เลือกมูลค่าสัญญา'), tr('พบจำนวนเงินเหล่านี้ในเอกสาร — เลือกอันที่เป็นมูลค่าสัญญา:'), items, 0, False)
             if ok:
                 self.amount.setText(f"{found.amounts[items.index(choice)][0]:,}")
-                done.append("มูลค่าสัญญา")
+                done.append(tr('มูลค่าสัญญา'))
         if found.installments:
             desc = "\n".join(f"  {n}  =  {fmt_num(p)}%" for n, p in found.installments)
-            if QMessageBox.question(self, "พบงวดชำระเงิน", f"พบงวดชำระในเอกสาร:\n{desc}\n\nใช้ตารางนี้แทนที่ตารางปัจจุบันหรือไม่?") == QMessageBox.StandardButton.Yes:
+            if QMessageBox.question(self, tr('พบงวดชำระเงิน'), tr('พบงวดชำระในเอกสาร:\n{0}\n\nใช้ตารางนี้แทนที่ตารางปัจจุบันหรือไม่?').format((desc))) == QMessageBox.StandardButton.Yes:
                 self._apply_preset_values([p for _, p in found.installments], [n for n, _ in found.installments])
-                done.append(f"{len(found.installments)} งวด")
+                done.append(tr('{0} งวด').format((len(found.installments))))
         if done:
-            self.status.setText("ดึงมาแล้ว: " + ", ".join(done) + " — โปรดตรวจเทียบกับสัญญาอีกครั้ง")
+            self.status.setText(tr('ดึงมาแล้ว: ') + ", ".join(done) + tr(' — โปรดตรวจเทียบกับสัญญาอีกครั้ง'))
 
     # ── ส่งออก ──
     def _table_text(self) -> tuple[list[str], list[list[str]], list[str]] | None:
         out, rows, err, amount = self._compute()
         if out is None:
-            QMessageBox.information(self, "คิดงวดเงิน", "กรอกมูลค่าสัญญาก่อน")
+            QMessageBox.information(self, tr('คิดงวดเงิน'), tr('กรอกมูลค่าสัญญาก่อน'))
             return None
         res, sums = out
         mode, _ = self.vat.currentData()
@@ -492,14 +494,14 @@ class InstallmentDialog(QDialog):
         idx = [0, 1] + ([2, 3, 4] if show_vat else [2]) + ([5] if show_wht else []) + ([6] if (show_vat or show_wht) else [])
         header = [COLS[i] for i in idx]
         if not show_vat:
-            header[idx.index(2)] = "จำนวนเงิน"
+            header[idx.index(2)] = tr('จำนวนเงิน')
 
         def line(name, pct, base, vat, gross, wht, net):
             full = [name, pct, base, vat, gross, wht, net]
             return [full[i] for i in idx]
 
         body = [line(r.name, f"{fmt_num(r.pct)}%", fmt_money(r.base), fmt_money(r.vat), fmt_money(r.gross), fmt_money(r.wht), fmt_money(r.net)) for r in res]
-        foot = line("รวม", f"{fmt_num(sums['pct'])}%", fmt_money(sums["base"]), fmt_money(sums["vat"]), fmt_money(sums["gross"]), fmt_money(sums["wht"]), fmt_money(sums["net"]))
+        foot = line(tr('รวม'), f"{fmt_num(sums['pct'])}%", fmt_money(sums["base"]), fmt_money(sums["vat"]), fmt_money(sums["gross"]), fmt_money(sums["wht"]), fmt_money(sums["net"]))
         return header, body, foot
 
     def copy_table(self) -> None:
@@ -507,12 +509,12 @@ class InstallmentDialog(QDialog):
         if t:
             header, body, foot = t
             QGuiApplication.clipboard().setText("\n".join("\t".join(r) for r in [header, *body, foot]))
-            self.status.setText("คัดลอกตารางแล้ว — วางลง Excel ได้เลย")
+            self.status.setText(tr('คัดลอกตารางแล้ว — วางลง Excel ได้เลย'))
 
     def insert_table(self) -> None:
         t = self._table_text()
         if t:
             header, body, foot = t
             amount = self.amount.text().strip()
-            title = f"ตารางงวดการชำระเงิน — มูลค่าสัญญา {fmt_money(calc.evaluate(amount))} บาท"
+            title = tr('ตารางงวดการชำระเงิน — มูลค่าสัญญา {0} บาท').format((fmt_money(calc.evaluate(amount))))
             self.insertImage.emit(render_table_png(title, header, body, foot))

@@ -14,6 +14,8 @@ def thai_font_families() -> list[str]:
     fams = set(QFontDatabase.families(QFontDatabase.WritingSystem.Thai))
     all_ = set(QFontDatabase.families())
     out = sorted(fams, key=str.lower)
+    if "Noto Sans" in all_ and "Noto Sans" not in out:
+        out.append("Noto Sans")
     if FONT_FAMILY in all_:
         out = [f for f in out if f != FONT_FAMILY]
         out.insert(0, FONT_FAMILY)

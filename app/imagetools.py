@@ -1,6 +1,8 @@
 """เครื่องมือแก้ภาพ: ครอป และลบพื้นหลัง (ทำงานในเครื่อง ไม่ต้องใช้อินเทอร์เน็ต)"""
 from __future__ import annotations
 
+from .i18n import tr
+
 import io
 import math
 
@@ -37,7 +39,7 @@ def crop_image(data: bytes, box: tuple[float, float, float, float]) -> tuple[byt
     x0, y0, x1, y1 = box
     px = (max(0, round(x0 * w)), max(0, round(y0 * h)), min(w, round(x1 * w)), min(h, round(y1 * h)))
     if px[2] - px[0] < 2 or px[3] - px[1] < 2:
-        raise ValueError("พื้นที่ครอปเล็กเกินไป")
+        raise ValueError(tr('พื้นที่ครอปเล็กเกินไป'))
     jpeg = (im.format or "").upper() in ("JPEG", "JPG") or data[:3] == b"\xff\xd8\xff"
     out = im.crop(px)
     real = (px[0] / w, px[1] / h, px[2] / w, px[3] / h)

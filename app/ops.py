@@ -6,6 +6,8 @@ page.derotation_matrix
 """
 from __future__ import annotations
 
+from .i18n import tr
+
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -46,7 +48,7 @@ def rotate_pages(doc: pymupdf.Document, idxs: Iterable[int], delta: int) -> None
 def delete_pages(doc: pymupdf.Document, idxs: Iterable[int]) -> None:
     idxs = sorted(set(idxs))
     if len(idxs) >= doc.page_count:
-        raise ValueError("ลบทุกหน้าไม่ได้ — เอกสารต้องมีอย่างน้อย 1 หน้า")
+        raise ValueError(tr('ลบทุกหน้าไม่ได้ — เอกสารต้องมีอย่างน้อย 1 หน้า'))
     doc.delete_pages(idxs)
 
 
@@ -64,7 +66,7 @@ def duplicate_pages(doc: pymupdf.Document, idxs: Iterable[int]) -> None:
 
 def reorder_pages(doc: pymupdf.Document, order: list[int]) -> None:
     if sorted(order) != list(range(doc.page_count)):
-        raise ValueError("ลำดับหน้าไม่ถูกต้อง")
+        raise ValueError(tr('ลำดับหน้าไม่ถูกต้อง'))
     doc.select(order)
 
 
@@ -104,7 +106,7 @@ def open_any(path: str | os.PathLike, password: str | None = None) -> pymupdf.Do
     if doc.needs_pass:
         if not password or not doc.authenticate(password):
             doc.close()
-            raise PermissionError("ต้องใช้รหัสผ่าน")
+            raise PermissionError(tr('ต้องใช้รหัสผ่าน'))
     return doc
 
 
@@ -130,7 +132,7 @@ def save_protected(doc: pymupdf.Document, out_path: str | os.PathLike, user_pw: 
     import secrets
 
     if len(user_pw) < 4:
-        raise ValueError("รหัสผ่านสั้นเกินไป (อย่างน้อย 4 ตัวอักษร)")
+        raise ValueError(tr('รหัสผ่านสั้นเกินไป (อย่างน้อย 4 ตัวอักษร)'))
     restricted = no_print or no_copy or no_edit
     owner = owner_pw or (secrets.token_urlsafe(18) if restricted else user_pw)
     out = Path(out_path)
@@ -179,7 +181,7 @@ def merge_files(
         for n, item in enumerate(items):
             name = Path(item.path).name
             if progress and progress(n, len(items), name) is False:
-                raise InterruptedError("ยกเลิกการรวมไฟล์")
+                raise InterruptedError(tr('ยกเลิกการรวมไฟล์'))
             src = open_any(item.path, item.password)
             try:
                 pages = parse_page_range(item.page_range, src.page_count)
@@ -251,9 +253,9 @@ def add_watermark(doc: pymupdf.Document, pages: list[int], *, text: str = "", st
 
     img = QImage.fromData(image) if image else None
     if image and (img is None or img.isNull()):
-        raise ValueError("อ่านไฟล์รูปภาพลายน้ำไม่ได้")
+        raise ValueError(tr('อ่านไฟล์รูปภาพลายน้ำไม่ได้'))
     if img is None and not text.strip():
-        raise ValueError("ยังไม่ได้ใส่ข้อความลายน้ำ")
+        raise ValueError(tr('ยังไม่ได้ใส่ข้อความลายน้ำ'))
     cache: dict[tuple[float, float], bytes] = {}
     for pno in pages:
         page = doc[pno]

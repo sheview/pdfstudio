@@ -1,6 +1,8 @@
 """โหมดนำเสนอ: เต็มจอ เปลี่ยนหน้าทีละหน้าพร้อมเอฟเฟกต์ (เฟด / สไลด์ / เลื่อนขึ้น)"""
 from __future__ import annotations
 
+from .i18n import tr
+
 import ctypes
 import sys
 from collections import OrderedDict
@@ -25,8 +27,8 @@ from .config import SETTINGS_APP, SETTINGS_ORG
 from .dialogs import _buttons, _title
 from .theme import MUTED
 
-TRANSITIONS = [("เฟด (ค่อย ๆ จางเปลี่ยนหน้า)", "fade"), ("สไลด์ (เลื่อนซ้าย-ขวา)", "slide"),
-               ("เลื่อนขึ้น", "slide_up"), ("ไม่มีเอฟเฟกต์", "none")]
+TRANSITIONS = [(tr('เฟด (ค่อย ๆ จางเปลี่ยนหน้า)'), "fade"), (tr('สไลด์ (เลื่อนซ้าย-ขวา)'), "slide"),
+               (tr('เลื่อนขึ้น'), "slide_up"), (tr('ไม่มีเอฟเฟกต์'), "none")]
 
 
 @dataclass
@@ -56,12 +58,12 @@ class PresentOptions:
 class PresentOptionsDialog(QDialog):
     def __init__(self, parent, opts: PresentOptions):
         super().__init__(parent)
-        self.setWindowTitle("ตั้งค่าการนำเสนอ")
+        self.setWindowTitle(tr('ตั้งค่าการนำเสนอ'))
         self.setMinimumWidth(440)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 18)
         lay.setSpacing(10)
-        lay.addWidget(_title("ตั้งค่าการนำเสนอ", "เริ่มนำเสนอด้วย F5 (จากหน้าแรก) หรือ Shift+F5 (จากหน้าปัจจุบัน)"))
+        lay.addWidget(_title(tr('ตั้งค่าการนำเสนอ'), tr('เริ่มนำเสนอด้วย F5 (จากหน้าแรก) หรือ Shift+F5 (จากหน้าปัจจุบัน)')))
         form = QFormLayout()
         self.tr = QComboBox()
         for name, key in TRANSITIONS:
@@ -70,35 +72,32 @@ class PresentOptionsDialog(QDialog):
         self.dur = QSpinBox()
         self.dur.setRange(100, 2000)
         self.dur.setSingleStep(50)
-        self.dur.setSuffix(" มิลลิวินาที")
+        self.dur.setSuffix(tr(' มิลลิวินาที'))
         self.dur.setValue(opts.duration_ms)
         self.auto = QSpinBox()
         self.auto.setRange(0, 600)
-        self.auto.setSuffix(" วินาที")
-        self.auto.setSpecialValueText("ปิด (กดเปลี่ยนหน้าเอง)")
+        self.auto.setSuffix(tr(' วินาที'))
+        self.auto.setSpecialValueText(tr('ปิด (กดเปลี่ยนหน้าเอง)'))
         self.auto.setValue(opts.auto_sec)
         self.scr = QComboBox()
-        self.scr.addItem("จอเดียวกับโปรแกรม", -1)
+        self.scr.addItem(tr('จอเดียวกับโปรแกรม'), -1)
         for i, sc in enumerate(QApplication.screens()):
             g = sc.geometry()
-            self.scr.addItem(f"จอ {i + 1}  ({g.width()}×{g.height()})", i)
+            self.scr.addItem(tr('จอ {0}  ({1}×{2})').format((i + 1), (g.width()), (g.height())), i)
         self.scr.setCurrentIndex(max(0, self.scr.findData(opts.screen)))
-        self.loop = QCheckBox("วนกลับหน้าแรกเมื่อจบ")
+        self.loop = QCheckBox(tr('วนกลับหน้าแรกเมื่อจบ'))
         self.loop.setChecked(opts.loop)
-        form.addRow("เอฟเฟกต์เปลี่ยนหน้า", self.tr)
-        form.addRow("ความเร็วเอฟเฟกต์", self.dur)
-        form.addRow("เปลี่ยนหน้าอัตโนมัติ", self.auto)
-        form.addRow("แสดงนำเสนอบนจอ", self.scr)
+        form.addRow(tr('เอฟเฟกต์เปลี่ยนหน้า'), self.tr)
+        form.addRow(tr('ความเร็วเอฟเฟกต์'), self.dur)
+        form.addRow(tr('เปลี่ยนหน้าอัตโนมัติ'), self.auto)
+        form.addRow(tr('แสดงนำเสนอบนจอ'), self.scr)
         form.addRow("", self.loop)
         lay.addLayout(form)
-        keys = QLabel("ปุ่มลัดตอนนำเสนอ:  → ↓ Space คลิก = หน้าถัดไป   ← ↑ Backspace คลิกขวา = ย้อนกลับ   Home/End = หน้าแรก/สุดท้าย\n"
-                      "เลขหน้า + Enter = ไปหน้านั้น   B = จอดำ   W = จอขาว   L = เลเซอร์พอยน์เตอร์   Esc = ออก\n"
-                      "D = ปากกา   H = ไฮไลต์   C = เปลี่ยนสี   U = ลบเส้นล่าสุด   E = ลบเส้นทั้งหน้า\n"
-                      "Z หรือ Ctrl+ล้อเมาส์ = ซูม (ลากเพื่อเลื่อนดู)   + / − = ปรับซูม   F = รีเซ็ตซูม")
+        keys = QLabel(tr('ปุ่มลัดตอนนำเสนอ:  → ↓ Space คลิก = หน้าถัดไป   ← ↑ Backspace คลิกขวา = ย้อนกลับ   Home/End = หน้าแรก/สุดท้าย\nเลขหน้า + Enter = ไปหน้านั้น   B = จอดำ   W = จอขาว   L = เลเซอร์พอยน์เตอร์   Esc = ออก\nD = ปากกา   H = ไฮไลต์   C = เปลี่ยนสี   U = ลบเส้นล่าสุด   E = ลบเส้นทั้งหน้า\nZ หรือ Ctrl+ล้อเมาส์ = ซูม (ลากเพื่อเลื่อนดู)   + / − = ปรับซูม   F = รีเซ็ตซูม'))
         keys.setStyleSheet(f"color:{MUTED};")
         keys.setWordWrap(True)
         lay.addWidget(keys)
-        lay.addWidget(_buttons(self, "บันทึก"))
+        lay.addWidget(_buttons(self, tr('บันทึก')))
 
     def values(self) -> PresentOptions:
         return PresentOptions(self.tr.currentData(), self.dur.value(), self.auto.value(), self.loop.isChecked(), self.scr.currentData())
@@ -118,7 +117,7 @@ def _keep_awake(on: bool) -> None:
 class PresentationWindow(QWidget):
     def __init__(self, pdf_bytes: bytes, start: int, opts: PresentOptions, screen=None, parent=None):
         super().__init__(parent, Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
-        self.setWindowTitle("นำเสนอ")
+        self.setWindowTitle(tr('นำเสนอ'))
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self.setStyleSheet("background:black;")
         self.setMouseTracking(True)
@@ -239,7 +238,7 @@ class PresentationWindow(QWidget):
         self._pan = QPointF(a.x() - base.x() * z, a.y() - base.y() * z)
         self._clamp_pan()
         self._zpix = None
-        self._show_hud(f"ซูม {int(z * 100)}%" if z > 1.0 else "ซูม 100%")
+        self._show_hud(tr('ซูม {0}%').format((int(z * 100))) if z > 1.0 else tr('ซูม 100%'))
 
     def _render_zoom(self) -> QPixmap:
         """เรนเดอร์เฉพาะส่วนที่เห็นของหน้าที่ซูม ให้คมที่ความละเอียดจอ"""
@@ -275,11 +274,11 @@ class PresentationWindow(QWidget):
         if self._tool:
             self._laser = False
             self.setCursor(QCursor(Qt.CursorShape.CrossCursor))
-            self._show_hud("ปากกา (D)" if self._tool == "pen" else "ไฮไลต์ (H)")
+            self._show_hud(tr('ปากกา (D)') if self._tool == "pen" else tr('ไฮไลต์ (H)'))
         else:
             self.unsetCursor()
             self._cursor_timer.start()
-            self._show_hud("ปิดปากกา")
+            self._show_hud(tr('ปิดปากกา'))
         self.update()
 
     def _tool_color(self) -> QColor:
@@ -298,7 +297,7 @@ class PresentationWindow(QWidget):
     def clear_ink(self) -> None:
         if self._ink.pop(self.index, None) is not None:
             self.update()
-            self._show_hud("ลบเส้นทั้งหน้าแล้ว")
+            self._show_hud(tr('ลบเส้นทั้งหน้าแล้ว'))
 
     def _paint_ink(self, p: QPainter) -> None:
         strokes = list(self._ink.get(self.index, []))
@@ -407,17 +406,17 @@ class PresentationWindow(QWidget):
             if self._ended:
                 p.setPen(QColor("#B8B5D0"))
                 f = QFont(self.font()); f.setPointSizeF(20); p.setFont(f)
-                p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "จบการนำเสนอ\n\nคลิกหรือกด Esc เพื่อออก")
+                p.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, tr('จบการนำเสนอ\n\nคลิกหรือกด Esc เพื่อออก'))
             elif self._anim is not None and self._from is not None and self._to is not None:
                 t = self._t
-                tr = self.opts.transition
-                if tr == "fade":
+                trans = self.opts.transition
+                if trans == "fade":
                     p.setOpacity(1.0)
                     p.drawPixmap(0, 0, self._from)
                     p.setOpacity(t)
                     p.drawPixmap(0, 0, self._to)
                     p.setOpacity(1.0)
-                elif tr == "slide":
+                elif trans == "slide":
                     off = int(W * t) * self._dir
                     p.drawPixmap(-off, 0, self._from)
                     p.drawPixmap(W * self._dir - off, 0, self._to)
@@ -527,7 +526,7 @@ class PresentationWindow(QWidget):
         k = ev.key()
         if Qt.Key.Key_0 <= k <= Qt.Key.Key_9:
             self._digits = (self._digits + chr(k))[-4:]
-            self._show_hud(f"ไปหน้า {self._digits} ↵")
+            self._show_hud(tr('ไปหน้า {0} ↵').format((self._digits)))
             return
         if k in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self._digits:
             n, self._digits = int(self._digits), ""
@@ -556,7 +555,7 @@ class PresentationWindow(QWidget):
             self._set_tool("hl")
         elif k == Qt.Key.Key_C:
             self._ci = (self._ci + 1) % len(self.PEN_COLORS)
-            self._show_hud("เปลี่ยนสีปากกาแล้ว")
+            self._show_hud(tr('เปลี่ยนสีปากกาแล้ว'))
         elif k == Qt.Key.Key_U:
             self.undo_stroke()
         elif k == Qt.Key.Key_E:
@@ -573,6 +572,6 @@ class PresentationWindow(QWidget):
             self._set_tool(None) if self._tool else None
             self._laser = not self._laser
             self.setCursor(QCursor(Qt.CursorShape.BlankCursor)) if self._laser else self.unsetCursor()
-            self._show_hud("เลเซอร์พอยน์เตอร์ " + ("เปิด" if self._laser else "ปิด"))
+            self._show_hud(tr('เลเซอร์พอยน์เตอร์ ') + (tr('เปิด') if self._laser else tr('ปิด')))
         else:
             super().keyPressEvent(ev)

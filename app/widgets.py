@@ -1,6 +1,8 @@
 """วิดเจ็ตสำเร็จรูป: ริบบิ้น, แถบสี, ภาพย่อ, ช่องค้นหา, หน้าต้อนรับ"""
 from __future__ import annotations
 
+from .i18n import tr
+
 from pathlib import Path
 
 import pymupdf
@@ -28,7 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .config import APP_NAME, COPYRIGHT
+from .config import APP_NAME, COPYRIGHT, resource_path
 from .icons import icon
 from .theme import ACCENT, BORDER, BORDER_STRONG, MUTED
 
@@ -51,7 +53,7 @@ class ColorRow(QWidget):
             lay.addWidget(self._make(c))
         self.custom = QToolButton()
         self.custom.setIcon(icon("palette-outline"))
-        self.custom.setToolTip("เลือกสีอื่น…")
+        self.custom.setToolTip(tr('เลือกสีอื่น…'))
         self.custom.clicked.connect(self._pick)
         lay.addWidget(self.custom)
         self._current = QColor(current)
@@ -79,14 +81,14 @@ class ColorRow(QWidget):
         return QColor(self._current)
 
     def _pick(self) -> None:
-        c = QColorDialog.getColor(self._current, self.window(), "เลือกสี")
+        c = QColorDialog.getColor(self._current, self.window(), tr('เลือกสี'))
         if c.isValid():
             self.set_color(c, emit=True)
 
 
 class _HScroll(QScrollArea):
+    # พื้นที่เลื่อนแนวนอนสำหรับริบบิ้น — โปร่งใส แถบเลื่อนบาง ลูกกลิ้งเมาส์เลื่อนซ้าย-ขวา
     resized = Signal()
-    """พื้นที่เลื่อนแนวนอนสำหรับริบบิ้น — โปร่งใส แถบเลื่อนบาง ลูกกลิ้งเมาส์เลื่อนซ้าย-ขวา"""
 
     def __init__(self):
         super().__init__()
@@ -127,7 +129,11 @@ class Ribbon(QWidget):
         top.setContentsMargins(16, 6, 16, 0)
         top.setSpacing(6)
         logo = QLabel()
-        logo.setPixmap(icon("file-pdf-box", ACCENT, ACCENT).pixmap(30, 30))
+        _ico = resource_path("assets", "icon.png")
+        if _ico.exists():
+            logo.setPixmap(QPixmap(str(_ico)).scaled(34, 34, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        else:
+            logo.setPixmap(icon("file-pdf-box", ACCENT, ACCENT).pixmap(30, 30))
         top.addWidget(logo)
         name = QLabel("Governix <span style='font-weight:400;color:#697386'>PDF</span>")
         name.setObjectName("Logo")
@@ -179,14 +185,16 @@ class Ribbon(QWidget):
                 btn.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
                 btn.setIconSize(QSize(28, 28))
                 btn.setCursor(Qt.CursorShape.PointingHandCursor)
+                if a.menu() is not None:
+                    btn.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)      # ปุ่มแยก: คลิก = ทำงานหลัก, ลูกศร = ตัวเลือก
                 btn.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)   # ไม่บีบจนข้อความถูกตัด/ทับกัน
                 f = QFont(QApplication.font())
                 f.setPointSizeF(9.5)      # ขนาดตัวอักษรตาม stylesheet ของปุ่มริบบิ้น (ยังไม่ถูก apply ตอนสร้าง)
                 f.setWeight(QFont.Weight.DemiBold)
                 tw = QFontMetrics(f).horizontalAdvance(a.text().replace("&", "")) * 1.04
-                btn.setFixedWidth(max(66, int(tw) + 20))
+                btn.setFixedWidth(max(66, int(tw) + 26) + (14 if a.menu() is not None else 0))
                 row.addWidget(btn)
-                gitems.append({"btn": btn, "action": a, "low": low, "w": btn.width() or max(66, int(tw) + 20)})
+                gitems.append({"btn": btn, "action": a, "low": low, "w": btn.width() or max(66, int(tw) + 26)})
                 info["items"].append(gitems[-1])
             info["frames"].append((frame, gitems))
             v.addLayout(row)
@@ -198,7 +206,7 @@ class Ribbon(QWidget):
         # ปุ่ม "เพิ่มเติม" รวมเมนูรองเมื่อจอแคบ
         more = QToolButton()
         more.setObjectName("RibbonBtn")
-        more.setText("เพิ่มเติม")
+        more.setText(tr('เพิ่มเติม'))
         more.setIcon(icon("dots-horizontal", ACCENT, ACCENT))
         more.setIconSize(QSize(28, 28))
         more.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
@@ -282,6 +290,20 @@ class Ribbon(QWidget):
         for it in reversed(hidden):          # เรียงตามลำดับเดิมบนริบบิ้น
             menu.addAction(it["action"])
         more.setVisible(bool(hidden))
+        # บังคับจัดตำแหน่งปุ่มใหม่ทันที (กันปุ่มค้างตำแหน่งเก่าแล้วทับกันจนกว่าจะมี event ถัดไป)
+        for frame, _ in info["frames"]:
+            lay = frame.layout()
+            if lay is not None:
+                for i in range(lay.count()):
+                    sub = lay.itemAt(i).layout()
+                    if sub is not None:
+                        sub.invalidate()
+                        sub.activate()
+                lay.invalidate()
+                lay.activate()
+        if page.layout() is not None:
+            page.layout().invalidate()
+            page.layout().activate()
 
 
 # ───────────────────────── แถบตัวเลือกเครื่องมือ ─────────────────────────
@@ -292,17 +314,17 @@ class OptionsBar(QWidget):
     penWidthChanged = Signal(float)
 
     HINTS = {
-        "select": "ลากคลุมข้อความเพื่อคัดลอก • คลิกรูป/กล่องข้อความเพื่อเลือก ลากย้าย ลากมุมปรับขนาด กด Delete ลบ",
-        "hand": "ลากเพื่อเลื่อนหน้าเอกสาร • หมุนลูกกลิ้งเมาส์เพื่อเลื่อน • Ctrl + ลูกกลิ้ง เพื่อซูม",
-        "highlight": "ลากคลุมข้อความที่ต้องการไฮไลต์ — ทำเครื่องหมายทันทีเมื่อปล่อยเมาส์",
-        "underline": "ลากคลุมข้อความที่ต้องการขีดเส้นใต้",
-        "strike": "ลากคลุมข้อความที่ต้องการขีดฆ่า",
-        "text": "คลิกหรือลากกรอบเพื่อวางข้อความ • วางแล้วลากย้ายได้ ลากมุมย่อ/ขยาย ดับเบิลคลิกเพื่อแก้ไข",
-        "edit_text": "คลิกที่ย่อหน้าเดิมเพื่อแก้/ลบ (หรือลากกรอบเลือกเฉพาะส่วน) • ผลที่ได้เป็นกล่องข้อความ ย้าย/แก้ต่อได้",
-        "image": "คลิกตำแหน่งที่ต้องการวางรูป/ลายเซ็น • วางแล้วลากย้าย ลากมุมปรับขนาด (กด Shift ที่มุม = ยืดอิสระ)",
-        "pen": "กดค้างแล้วลากเพื่อวาดเส้นอิสระ — ใช้เซ็นชื่อหรือวงกลมจุดสำคัญ",
-        "erase": "ลากกรอบคลุมส่วนที่ต้องการลบ — เนื้อหาในกรอบจะถูกลบออกจริงแล้วเทสีพื้นหลัง",
-        "redact": "ลากกรอบคลุมข้อมูลลับ — ลบเนื้อหาออกถาวรและปิดด้วยแถบสีดำ",
+        "select": tr('ลากคลุมข้อความเพื่อคัดลอก • คลิกรูป/กล่องข้อความเพื่อเลือก ลากย้าย ลากมุมปรับขนาด กด Delete ลบ'),
+        "hand": tr('ลากเพื่อเลื่อนหน้าเอกสาร • หมุนลูกกลิ้งเมาส์เพื่อเลื่อน • Ctrl + ลูกกลิ้ง เพื่อซูม'),
+        "highlight": tr('ลากคลุมข้อความที่ต้องการไฮไลต์ — ทำเครื่องหมายทันทีเมื่อปล่อยเมาส์'),
+        "underline": tr('ลากคลุมข้อความที่ต้องการขีดเส้นใต้'),
+        "strike": tr('ลากคลุมข้อความที่ต้องการขีดฆ่า'),
+        "text": tr('คลิกหรือลากกรอบเพื่อวางข้อความ • วางแล้วลากย้ายได้ ลากมุมย่อ/ขยาย ดับเบิลคลิกเพื่อแก้ไข'),
+        "edit_text": tr('คลิกที่ย่อหน้าเดิมเพื่อแก้/ลบ (หรือลากกรอบเลือกเฉพาะส่วน) • ผลที่ได้เป็นกล่องข้อความ ย้าย/แก้ต่อได้'),
+        "image": tr('คลิกตำแหน่งที่ต้องการวางรูป/ลายเซ็น • วางแล้วลากย้าย ลากมุมปรับขนาด (กด Shift ที่มุม = ยืดอิสระ)'),
+        "pen": tr('กดค้างแล้วลากเพื่อวาดเส้นอิสระ — ใช้เซ็นชื่อหรือวงกลมจุดสำคัญ'),
+        "erase": tr('ลากกรอบคลุมส่วนที่ต้องการลบ — เนื้อหาในกรอบจะถูกลบออกจริงแล้วเทสีพื้นหลัง'),
+        "redact": tr('ลากกรอบคลุมข้อมูลลับ — ลบเนื้อหาออกถาวรและปิดด้วยแถบสีดำ'),
     }
 
     def __init__(self, parent=None):
@@ -319,19 +341,19 @@ class OptionsBar(QWidget):
         lay.addWidget(self.hint)
         lay.addStretch(1)
 
-        self.markup_lbl = QLabel("สี:")
+        self.markup_lbl = QLabel(tr('สี:'))
         self.markup_lbl.setObjectName("OptionsLabel")
         self.markup = ColorRow(SWATCHES_MARKUP, SWATCHES_MARKUP[0])
         self.markup.colorChanged.connect(self.markupColorChanged)
-        self.line_lbl = QLabel("สี:")
+        self.line_lbl = QLabel(tr('สี:'))
         self.line_lbl.setObjectName("OptionsLabel")
         self.line = ColorRow(SWATCHES_PEN, SWATCHES_PEN[0])
         self.line.colorChanged.connect(self.lineColorChanged)
-        self.pen_lbl = QLabel("สี:")
+        self.pen_lbl = QLabel(tr('สี:'))
         self.pen_lbl.setObjectName("OptionsLabel")
         self.pen = ColorRow(SWATCHES_PEN, SWATCHES_PEN[0])
         self.pen.colorChanged.connect(self.penColorChanged)
-        self.width_lbl = QLabel("ความหนา:")
+        self.width_lbl = QLabel(tr('ความหนา:'))
         self.width_lbl.setObjectName("OptionsLabel")
         self.width = QDoubleSpinBox()
         self.width.setRange(0.5, 20)
@@ -557,7 +579,7 @@ class SearchBar(QWidget):
         lay.setSpacing(6)
         lay.addWidget(self._lbl(icon("magnify")))
         self.edit = QLineEdit()
-        self.edit.setPlaceholderText("ค้นหาข้อความในเอกสาร…")
+        self.edit.setPlaceholderText(tr('ค้นหาข้อความในเอกสาร…'))
         self.edit.setFixedWidth(260)
         self.edit.setClearButtonEnabled(True)
         self.edit.returnPressed.connect(self._enter)
@@ -566,9 +588,9 @@ class SearchBar(QWidget):
         self.count.setObjectName("OptionsLabel")
         self.count.setMinimumWidth(70)
         lay.addWidget(self.count)
-        self.btn_prev = self._tb("chevron-up", "ก่อนหน้า (Shift+Enter)", self.prevRequested)
-        self.btn_next = self._tb("chevron-down", "ถัดไป (Enter)", self.nextRequested)
-        close = self._tb("close", "ปิด (Esc)", self.closed)
+        self.btn_prev = self._tb("chevron-up", tr('ก่อนหน้า (Shift+Enter)'), self.prevRequested)
+        self.btn_next = self._tb("chevron-down", tr('ถัดไป (Enter)'), self.nextRequested)
+        close = self._tb("close", tr('ปิด (Esc)'), self.closed)
         for b in (self.btn_prev, self.btn_next, close):
             lay.addWidget(b)
         self._timer = QTimer(self)
@@ -603,7 +625,7 @@ class SearchBar(QWidget):
         if not text:
             self.count.setText("")
         elif total == 0:
-            self.count.setText("ไม่พบ")
+            self.count.setText(tr('ไม่พบ'))
         else:
             self.count.setText(f"{cur} / {total}")
 
@@ -638,11 +660,11 @@ class WelcomePage(QWidget):
         ic.setPixmap(icon("file-pdf-box", ACCENT, ACCENT).pixmap(84, 84))
         ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
         cl.addWidget(ic)
-        t = QLabel("ยินดีต้อนรับสู่ Governix PDF")
+        t = QLabel(tr('ยินดีต้อนรับสู่ Governix PDF'))
         t.setObjectName("WelcomeTitle")
         t.setAlignment(Qt.AlignmentFlag.AlignCenter)
         cl.addWidget(t)
-        s = QLabel("ดู แก้ไข รวมไฟล์ และพิมพ์ PDF ได้ในที่เดียว\nลากไฟล์ PDF มาวางตรงนี้ หรือกดปุ่มด้านล่างเพื่อเริ่มต้น")
+        s = QLabel(tr('ดู แก้ไข รวมไฟล์ และพิมพ์ PDF ได้ในที่เดียว\nลากไฟล์ PDF มาวางตรงนี้ หรือกดปุ่มด้านล่างเพื่อเริ่มต้น'))
         s.setObjectName("WelcomeSub")
         s.setAlignment(Qt.AlignmentFlag.AlignCenter)
         cl.addWidget(s)
@@ -650,13 +672,13 @@ class WelcomePage(QWidget):
         row = QHBoxLayout()
         row.setSpacing(12)
         row.addStretch(1)
-        b1 = QPushButton("  เปิดไฟล์ PDF")
+        b1 = QPushButton(tr('  เปิดไฟล์ PDF'))
         b1.setObjectName("BigBtn")
         b1.setIcon(icon("folder-open-outline", "white", "white"))
         b1.setIconSize(QSize(22, 22))
         b1.setCursor(Qt.CursorShape.PointingHandCursor)
         b1.clicked.connect(self.openRequested)
-        b2 = QPushButton("  รวมไฟล์ PDF")
+        b2 = QPushButton(tr('  รวมไฟล์ PDF'))
         b2.setObjectName("BigBtnAlt")
         b2.setIcon(icon("file-document-multiple-outline"))
         b2.setIconSize(QSize(22, 22))
@@ -667,7 +689,7 @@ class WelcomePage(QWidget):
         row.addStretch(1)
         cl.addLayout(row)
         cl.addSpacing(12)
-        self.recent_title = QLabel("ไฟล์ที่เปิดล่าสุด")
+        self.recent_title = QLabel(tr('ไฟล์ที่เปิดล่าสุด'))
         self.recent_title.setObjectName("RecentTitle")
         cl.addWidget(self.recent_title)
         self.recent_box = QVBoxLayout()

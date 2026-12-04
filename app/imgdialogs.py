@@ -1,6 +1,8 @@
 """หน้าต่างครอปรูป และลบพื้นหลัง"""
 from __future__ import annotations
 
+from .i18n import tr
+
 import numpy as np
 from PIL import Image
 from PySide6.QtCore import QPointF, QRectF, QSize, Qt, QTimer, Signal
@@ -198,11 +200,11 @@ class CropCanvas(QWidget):
 
 
 class CropDialog(QDialog):
-    RATIOS = [("อิสระ", None), ("1 : 1", 1.0), ("4 : 3", 4 / 3), ("3 : 2", 3 / 2), ("16 : 9", 16 / 9), ("3 : 4", 3 / 4), ("ตามภาพเดิม", "orig")]
+    RATIOS = [(tr('อิสระ'), None), ("1 : 1", 1.0), ("4 : 3", 4 / 3), ("3 : 2", 3 / 2), ("16 : 9", 16 / 9), ("3 : 4", 3 / 4), (tr('ตามภาพเดิม'), "orig")]
 
     def __init__(self, parent, data: bytes):
         super().__init__(parent)
-        self.setWindowTitle("ครอปรูป")
+        self.setWindowTitle(tr('ครอปรูป'))
         im = it.load_image(data).convert("RGBA")
         if max(im.size) > 1600:
             k = 1600 / max(im.size)
@@ -211,17 +213,17 @@ class CropDialog(QDialog):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 18)
         lay.setSpacing(10)
-        lay.addWidget(_title("ครอปรูป", "ลากมุม/ขอบเพื่อเลือกส่วนที่ต้องการเก็บ • ลากภายในกรอบเพื่อเลื่อน"))
+        lay.addWidget(_title(tr('ครอปรูป'), tr('ลากมุม/ขอบเพื่อเลือกส่วนที่ต้องการเก็บ • ลากภายในกรอบเพื่อเลื่อน')))
         self.canvas = CropCanvas(_pil_to_qimage(im))
         lay.addWidget(self.canvas, 1)
         row = QHBoxLayout()
-        row.addWidget(QLabel("สัดส่วน"))
+        row.addWidget(QLabel(tr('สัดส่วน')))
         self.ratio = QComboBox()
         for name, val in self.RATIOS:
             self.ratio.addItem(name, val)
         self.ratio.currentIndexChanged.connect(self._ratio_changed)
         row.addWidget(self.ratio)
-        reset = QPushButton("รีเซ็ต")
+        reset = QPushButton(tr('รีเซ็ต'))
         reset.clicked.connect(self.canvas.reset)
         row.addWidget(reset)
         row.addStretch(1)
@@ -229,7 +231,7 @@ class CropDialog(QDialog):
         self.info.setStyleSheet(f"color:{MUTED};")
         row.addWidget(self.info)
         lay.addLayout(row)
-        lay.addWidget(_buttons(self, "ครอป"))
+        lay.addWidget(_buttons(self, tr('ครอป')))
         self.canvas.changed.connect(self._update_info)
         self._real = QSize(*it.load_image(data).size)
         self._update_info()
@@ -240,7 +242,7 @@ class CropDialog(QDialog):
 
     def _update_info(self) -> None:
         b = self.canvas.box
-        self.info.setText(f"{round(b.width() * self._real.width())} × {round(b.height() * self._real.height())} พิกเซล")
+        self.info.setText(tr('{0} × {1} พิกเซล').format((round(b.width() * self._real.width())), (round(b.height() * self._real.height()))))
 
     def fractions(self) -> tuple[float, float, float, float]:
         return self.canvas.fractions()
@@ -286,7 +288,7 @@ class _Preview(QWidget):
 class RemoveBgDialog(QDialog):
     def __init__(self, parent, data: bytes):
         super().__init__(parent)
-        self.setWindowTitle("ลบพื้นหลัง")
+        self.setWindowTitle(tr('ลบพื้นหลัง'))
         self.data = data
         full = it.load_image(data).convert("RGBA")
         small = full.copy()
@@ -296,33 +298,33 @@ class RemoveBgDialog(QDialog):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 18)
         lay.setSpacing(10)
-        lay.addWidget(_title("ลบพื้นหลังรูป", "เหมาะกับลายเซ็น โลโก้ ตราประทับ และรูปที่พื้นหลังเป็นสีเรียบ • คลิกบนรูปเพื่อเลือกสีที่จะลบ"))
+        lay.addWidget(_title(tr('ลบพื้นหลังรูป'), tr('เหมาะกับลายเซ็น โลโก้ ตราประทับ และรูปที่พื้นหลังเป็นสีเรียบ • คลิกบนรูปเพื่อเลือกสีที่จะลบ')))
         self.preview = _Preview()
         lay.addWidget(self.preview, 1)
         form = QFormLayout()
         form.setLabelAlignment(Qt.AlignmentFlag.AlignLeft)
         self.sw = QPushButton()
         self.sw.setFixedSize(46, 26)
-        self.sw.setToolTip("สีพื้นหลังที่จะลบ (คลิกบนรูปเพื่อเปลี่ยน)")
-        auto = QPushButton("เดาจากขอบรูป")
+        self.sw.setToolTip(tr('สีพื้นหลังที่จะลบ (คลิกบนรูปเพื่อเปลี่ยน)'))
+        auto = QPushButton(tr('เดาจากขอบรูป'))
         auto.clicked.connect(self._auto)
         h = QHBoxLayout()
         h.addWidget(self.sw)
         h.addWidget(auto)
         h.addStretch(1)
-        form.addRow("สีที่จะลบ", h)
+        form.addRow(tr('สีที่จะลบ'), h)
         self.tol = self._slider(30)
         self.soft = self._slider(25)
-        form.addRow("ความไว (ช่วงสีใกล้เคียง)", self.tol)
-        form.addRow("ความนุ่มของขอบ", self.soft)
-        self.contig = QCheckBox("ลบเฉพาะส่วนที่ติดขอบภาพ (ไม่ลบสีเดียวกันที่อยู่ในตัวภาพ)")
+        form.addRow(tr('ความไว (ช่วงสีใกล้เคียง)'), self.tol)
+        form.addRow(tr('ความนุ่มของขอบ'), self.soft)
+        self.contig = QCheckBox(tr('ลบเฉพาะส่วนที่ติดขอบภาพ (ไม่ลบสีเดียวกันที่อยู่ในตัวภาพ)'))
         self.contig.setChecked(False)
-        self.trim = QCheckBox("ตัดขอบว่างรอบรูปออก")
+        self.trim = QCheckBox(tr('ตัดขอบว่างรอบรูปออก'))
         self.trim.setChecked(True)
         form.addRow("", self.contig)
         form.addRow("", self.trim)
         lay.addLayout(form)
-        lay.addWidget(_buttons(self, "ใช้รูปนี้"))
+        lay.addWidget(_buttons(self, tr('ใช้รูปนี้')))
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(90)
@@ -372,28 +374,28 @@ class ExportOptionsDialog(QDialog):
     def __init__(self, parent, kind: str, total: int, current: int, preset: str = ""):
         super().__init__(parent)
         self.kind, self.total = kind, total
-        self.setWindowTitle("บันทึกเป็น Word" if kind == "docx" else "บันทึกเป็นรูป JPEG")
+        self.setWindowTitle(tr('บันทึกเป็น Word') if kind == "docx" else tr('บันทึกเป็นรูป JPEG'))
         self.setMinimumWidth(480)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 18)
         lay.setSpacing(10)
         if kind == "docx":
-            lay.addWidget(_title("บันทึกเป็น Word (.docx)", f"เอกสารนี้มี {total} หน้า"))
-            self.r_edit = QRadioButton("แก้ไขข้อความได้ — แปลงเป็นข้อความ/ตาราง/รูปใน Word (หน้าตาอาจเพี้ยนบ้าง)")
-            self.r_img = QRadioButton("เหมือนต้นฉบับ 100% — แต่ละหน้าเป็นรูปภาพ (แก้ข้อความไม่ได้)")
+            lay.addWidget(_title(tr('บันทึกเป็น Word (.docx)'), tr('เอกสารนี้มี {0} หน้า').format((total))))
+            self.r_edit = QRadioButton(tr('แก้ไขข้อความได้ — แปลงเป็นข้อความ/ตาราง/รูปใน Word (หน้าตาอาจเพี้ยนบ้าง)'))
+            self.r_img = QRadioButton(tr('เหมือนต้นฉบับ 100% — แต่ละหน้าเป็นรูปภาพ (แก้ข้อความไม่ได้)'))
             self.r_edit.setChecked(True)
             lay.addWidget(self.r_edit)
             lay.addWidget(self.r_img)
-            note = QLabel("เอกสารที่เป็นภาพสแกนไม่มีตัวอักษรจริง ให้เลือกแบบ “เหมือนต้นฉบับ”")
+            note = QLabel(tr('เอกสารที่เป็นภาพสแกนไม่มีตัวอักษรจริง ให้เลือกแบบ “เหมือนต้นฉบับ”'))
             note.setStyleSheet(f"color:{MUTED};")
             note.setWordWrap(True)
             lay.addWidget(note)
         else:
-            lay.addWidget(_title("บันทึกเป็นรูป JPEG", f"เอกสารนี้มี {total} หน้า • หลายหน้าจะได้หลายไฟล์ (ชื่อไฟล์_หน้า001.jpg …)"))
+            lay.addWidget(_title(tr('บันทึกเป็นรูป JPEG'), tr('เอกสารนี้มี {0} หน้า • หลายหน้าจะได้หลายไฟล์ (ชื่อไฟล์_หน้า001.jpg …)').format((total))))
         form = QFormLayout()
         self.range_edit = QLineEdit(preset)
-        self.range_edit.setPlaceholderText(f"เว้นว่าง = ทุกหน้า • เช่น {current + 1} หรือ 1-3,5")
-        form.addRow("หน้าที่ต้องการ", self.range_edit)
+        self.range_edit.setPlaceholderText(tr('เว้นว่าง = ทุกหน้า • เช่น {0} หรือ 1-3,5').format((current + 1)))
+        form.addRow(tr('หน้าที่ต้องการ'), self.range_edit)
         self.dpi = QComboBox()
         self.quality = QSpinBox()
         if kind == "jpg":
@@ -403,16 +405,16 @@ class ExportOptionsDialog(QDialog):
             self.quality.setRange(50, 100)
             self.quality.setValue(90)
             self.quality.setSuffix(" %")
-            form.addRow("ความละเอียด", self.dpi)
-            form.addRow("คุณภาพ", self.quality)
+            form.addRow(tr('ความละเอียด'), self.dpi)
+            form.addRow(tr('คุณภาพ'), self.quality)
         lay.addLayout(form)
-        lay.addWidget(_buttons(self, "บันทึก"))
+        lay.addWidget(_buttons(self, tr('บันทึก')))
 
     def accept(self) -> None:
         try:
             parse_page_range(self.range_edit.text(), self.total)
         except ValueError as e:
-            QMessageBox.warning(self, "ช่วงหน้าไม่ถูกต้อง", str(e))
+            QMessageBox.warning(self, tr('ช่วงหน้าไม่ถูกต้อง'), str(e))
             return
         super().accept()
 
