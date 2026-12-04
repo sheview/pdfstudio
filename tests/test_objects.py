@@ -27,7 +27,7 @@ out.mkdir(parents=True, exist_ok=True)
 app = QApplication([])
 apply_app_font(app)
 app.setStyleSheet(stylesheet())
-print("app font:", app.font().family(), "| families has Prompt:", "Prompt" in __import__("PySide6.QtGui", fromlist=["QFontDatabase"]).QFontDatabase.families())
+print("app font:", app.font().family(), "| families has Noto:", "Noto Sans Thai" in __import__("PySide6.QtGui", fromlist=["QFontDatabase"]).QFontDatabase.families())
 QMessageBox.information = staticmethod(lambda *a, **k: print("INFO:", a[1:3]))  # type: ignore
 QMessageBox.warning = staticmethod(lambda *a, **k: print("WARN:", a[1:3]))  # type: ignore
 
@@ -237,7 +237,7 @@ win.set_tool(Tool.SELECT)
 tab.model.objects.clear(); v.select_object(None)
 png = (out / "sig.png").read_bytes()
 A = objmod.make_image(1, png, 150, 150, 120, v.sizes[1])
-B = objmod.make_text(1, 300, 120, 160, "กล่องที่สอง", TextStyle(family="Prompt", size=16))
+B = objmod.make_text(1, 300, 120, 160, "กล่องที่สอง", TextStyle(family="Noto Sans Thai", size=16))
 C = objmod.make_image(1, png, 150, 400, 100, v.sizes[1])
 for o in (A, B, C):
     tab.model.objects.append(o)
@@ -293,9 +293,9 @@ print("multi-select copy/paste OK")
 # ── 9) หน้าต่างจริง: ใส่ข้อความ / ลายน้ำ / เกี่ยวกับ ──
 from app.dialogs import TextDialog, WatermarkDialog
 doctab.TextDialog = TextDialog
-dl = TextDialog(win, "ใส่ข้อความ", "", TextStyle(family="Prompt", size=18)); dl.show(); wait(200); shot(dl, "22_text_dialog")
+dl = TextDialog(win, "ใส่ข้อความ", "", TextStyle(family="Noto Sans Thai", size=18)); dl.show(); wait(200); shot(dl, "22_text_dialog")
 dl.font_box.showPopup(); wait(200); shot(dl, "22b_font_popup"); dl.font_box.hidePopup()
 dl.size_box.showPopup(); wait(200); shot(dl, "22c_size_popup"); dl.size_box.hidePopup(); dl.close()
-wd = WatermarkDialog(win, tab.model.doc, 0, str(out), TextStyle(family="Prompt")); wd.show(); wait(500); shot(wd, "23_watermark_dialog"); wd.close()
+wd = WatermarkDialog(win, tab.model.doc, 0, str(out), TextStyle(family="Noto Sans Thai")); wd.show(); wait(500); shot(wd, "23_watermark_dialog"); wd.close()
 win.ribbon.tabbar.setCurrentIndex(1); wait(150); shot(win, "24_ribbon_edit")
 print("ALL OBJECT TESTS OK ->", out)

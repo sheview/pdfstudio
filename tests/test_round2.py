@@ -48,7 +48,7 @@ assert Path(path).exists() and opened, "print_via_system"
 print("print via system OK")
 
 # ── 2) ลากสลับหน้าในแผงภาพย่อ: วัตถุตามหน้าไปด้วย + ลบ/แทรก/ทำสำเนาหน้า วัตถุไม่หาย ──
-tab.model.objects.append(objmod.make_text(0, 60, 60, 200, "หน้าแรก", TextStyle(family="Prompt", size=18)))
+tab.model.objects.append(objmod.make_text(0, 60, 60, 200, "หน้าแรก", TextStyle(family="Noto Sans Thai", size=18)))
 tab._commit_objects([0]); wait(300)
 r0 = th.visualItemRect(th.item(0)); r2 = th.visualItemRect(th.item(2))
 p0, p1 = r0.center(), QPoint(r2.center().x(), r2.bottom() - 4)
@@ -64,7 +64,7 @@ assert [o.page for o in tab.model.objects] == [2] and len(tab.model.objects) == 
 tab.model.undo(); wait(200)
 assert [o.page for o in tab.model.objects] == [0]
 # แทรกหน้าว่างหลังหน้า 1 → ข้อความหน้า 1 ต้องอยู่หน้า 1 เดิม ส่วนวัตถุหน้าอื่นเลื่อนตาม
-tab.model.objects.append(objmod.make_text(1, 60, 60, 200, "หน้าสอง", TextStyle(family="Prompt", size=18)))
+tab.model.objects.append(objmod.make_text(1, 60, 60, 200, "หน้าสอง", TextStyle(family="Noto Sans Thai", size=18)))
 tab._commit_objects([1])
 th.clearSelection(); th.item(0).setSelected(True)
 tab.insert_blank(); wait(300)
@@ -85,7 +85,7 @@ fresh = make_sample(str(out / "b.pdf"), "Doc B", 2)
 win.open_files([fresh]); wait(500)
 tab = win.current_tab(); v = tab.view
 tab.model.objects.append(objmod.make_image(0, png, 200, 300, 120, v.sizes[0]))
-tab.model.objects.append(objmod.make_text(1, 60, 200, 220, "ข้อความที่ต้องแก้ได้ต่อ", TextStyle(family="Prompt", size=20)))
+tab.model.objects.append(objmod.make_text(1, 60, 200, 220, "ข้อความที่ต้องแก้ได้ต่อ", TextStyle(family="Noto Sans Thai", size=20)))
 tab._commit_objects([0, 1]); wait(200)
 assert tab.save(); wait(200)
 m2 = PdfModel.open_path(fresh)
@@ -189,7 +189,7 @@ for ext, flt in ((".docx", "Word (*.docx)"), (".jpg", "รูปภาพ JPEG (
 import docx
 assert Path(out / "export.docx").stat().st_size > 5000
 assert len(docx.Document(str(out / "export.docx")).paragraphs) > 0
-jp = sorted(out.glob("export_หน้า*.jpg"))
+jp = sorted(out.glob("export_*[0-9].jpg"))
 assert len(jp) == 2 and Image.open(jp[0]).size[0] > 500, jp
 # แบบรูปทั้งหน้า
 AutoOpts.values = lambda self: {"pages": [0, 1], "editable": False, "dpi": 150, "quality": 90}  # type: ignore

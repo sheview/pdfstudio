@@ -15,6 +15,7 @@ exec(open(Path(__file__).with_name("test_objects.py")).read().split("# ── 1)
 import numpy as np
 
 from app import calc, calcdialogs, qrtool
+from app.i18n import tr
 
 # ── 1) ตรรกะคิดเลข ──
 cases = {"12,500,000*30%": "3750000", "(1000+250)/4": "312.5", "100+7%": "107", "200-10%": "180",
@@ -36,7 +37,7 @@ assert s["gross"] == D("107000.00") and s["base"] == D("100000.00") and s["vat"]
 rows, s = calc.compute_installments(D("100000"), [("1", D(30)), ("2", D(30))], D(7), False)
 assert s["remaining_pct"] == 40 and rows[0].gross == D("32100.00")
 f = calc.extract_contract_numbers("ค่าจ้างรวม ๑,๒๓๔,๕๖๗.๘๙ บาท\nงวดที่ 1 ร้อยละ 30 ของค่าจ้าง\nงวดที่ 2 ร้อยละ ๔๐\nงวดที่ 3 ชำระ 30% เมื่อตรวจรับ")
-assert f.amounts[0][0] == D("1234567.89") and [(n, int(p)) for n, p in f.installments] == [("งวดที่ 1", 30), ("งวดที่ 2", 40), ("งวดที่ 3", 30)], f
+assert f.amounts[0][0] == D("1234567.89") and [(n, int(p)) for n, p in f.installments] == [(tr("งวดที่ {0}").format(1), 30), (tr("งวดที่ {0}").format(2), 40), (tr("งวดที่ {0}").format(3), 30)], f
 print("installments + extraction OK")
 
 # ── 3) หน้าต่างเครื่องคิดเลข ──
@@ -68,13 +69,13 @@ assert "100%" in dlg.status.text() and "✓" in dlg.status.text()
 dlg.wht.setCurrentText("3%"); wait(50)
 assert dlg.table.item(0, 5).text() == "30,000.00" and dlg.table.item(0, 6).text() == "1,040,000.00"
 dlg.add_row("งวดที่ 3", D(10)); wait(50)
-assert "เกินสัญญา 10%" in dlg.status.text(), dlg.status.text()
+assert ("เกินสัญญา 10%" in dlg.status.text() or "exceeds the contract by 10%" in dlg.status.text()), dlg.status.text()
 shot(dlg, "51_installments")
 # ส่งออก
 dlg.del_row(); wait(30)
 clip = []
 dlg.copy_table(); txt = QApplication.clipboard().text()
-assert txt.splitlines()[0].startswith("งวด\t") and "1,070,000.00" in txt and txt.splitlines()[-1].startswith("รวม\t100%"), txt
+assert txt.splitlines()[0].startswith(tr("งวด") + "\t") and "1,070,000.00" in txt and txt.splitlines()[-1].startswith(tr("รวม") + "\t100%"), txt
 got = []
 dlg.insertImage.connect(got.append); dlg.insert_table()
 assert got and got[0][:4] == b"\x89PNG"
