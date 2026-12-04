@@ -47,12 +47,65 @@ def find_iscc() -> str | None:
     return None
 
 
+def find_signtool() -> str | None:
+    found = shutil.which("signtool")
+    if found:
+        return found
+    base = os.environ.get("ProgramFiles(x86)")
+    if base:
+        cands = sorted(Path(base, "Windows Kits", "10", "bin").glob("*/x64/signtool.exe"))
+        if cands:
+            return str(cands[-1])
+    return None
+
+
+def sign(path: Path) -> None:
+    """เซ็นไฟล์ด้วยใบรับรอง Code Signing (ถ้าตั้ง CODESIGN_PFX / CODESIGN_PASSWORD ไว้) — ลดคำเตือน Windows SmartScreen"""
+    pfx = os.environ.get("CODESIGN_PFX")
+    if not pfx or not Path(pfx).exists():
+        print(f"(ข้ามการเซ็น {path.name} — ยังไม่ได้ตั้งค่าใบรับรอง Code Signing)")
+        return
+    tool = find_signtool()
+    if not tool:
+        raise SystemExit("ไม่พบ signtool.exe (Windows SDK) สำหรับเซ็นไฟล์")
+    cmd = [tool, "sign", "/f", pfx, "/fd", "SHA256", "/tr", os.environ.get("CODESIGN_TIMESTAMP", "http://timestamp.digicert.com"),
+           "/td", "SHA256", "/d", APP_NAME]
+    if os.environ.get("CODESIGN_PASSWORD"):
+        cmd += ["/p", os.environ["CODESIGN_PASSWORD"]]
+    run(cmd + [str(path)])
+    run([tool, "verify", "/pa", str(path)])
+
+
+def write_version_file() -> Path:
+    """ข้อมูลเวอร์ชัน/ผู้พัฒนาที่ฝังในไฟล์ .exe (Publisher, Product) — ช่วยให้ไม่ถูกมองว่าเป็นไฟล์ไม่ทราบที่มา"""
+    v = (APP_VERSION.split(".") + ["0", "0", "0"])[:3] + ["0"]
+    tup = ", ".join(v)
+    txt = f"""VSVersionInfo(
+  ffi=FixedFileInfo(filevers=({tup}), prodvers=({tup}), mask=0x3f, flags=0x0, OS=0x40004, fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([StringTable('041E04B0', [
+      StringStruct('CompanyName', '{ORG_NAME}'),
+      StringStruct('FileDescription', '{APP_NAME}'),
+      StringStruct('FileVersion', '{APP_VERSION}'),
+      StringStruct('InternalName', '{APP_NAME}'),
+      StringStruct('LegalCopyright', 'Copyright (C) 2026 {ORG_NAME}. All rights reserved.'),
+      StringStruct('OriginalFilename', '{APP_NAME}.exe'),
+      StringStruct('ProductName', '{APP_NAME}'),
+      StringStruct('ProductVersion', '{APP_VERSION}')])]),
+    VarFileInfo([VarStruct('Translation', [0x041E, 1200])])
+  ])
+"""
+    p = ROOT / "build" / "version_info.txt"
+    p.parent.mkdir(exist_ok=True)
+    p.write_text(txt, encoding="utf-8")
+    return p
+
+
 def main() -> int:
-    run([sys.executable, "make_icon.py"])
     sep = os.pathsep
     run([
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed",
-        "--name", APP_NAME, "--icon", str(Path("assets") / "icon.ico"),
+        "--name", APP_NAME, "--icon", str(Path("assets") / "icon.ico"), "--version-file", str(write_version_file()), "--noupx",
         "--add-data", f"assets{sep}assets",
         "--collect-all", "qtawesome", "--collect-all", "pymupdf",
         "--collect-all", "pdf2docx", "--collect-all", "segno", "--collect-data", "docx", "--hidden-import", "docx", "--hidden-import", "cv2", "--hidden-import", "fitz",
@@ -97,6 +150,7 @@ def main() -> int:
     ])
     print(f"\nสร้าง dist/{APP_NAME}/{APP_NAME}.exe แล้ว")
 
+    sign(ROOT / "dist" / APP_NAME / f"{APP_NAME}.exe")
     if "--no-installer" in sys.argv:
         return 0
     iscc = find_iscc()
@@ -105,6 +159,7 @@ def main() -> int:
         return 2
     run([iscc, f"/DAppName={APP_NAME}", f"/DAppVersion={APP_VERSION}", f"/DAppPublisher={ORG_NAME}",
          f"/DAppSlug={SLUG}", "installer.iss"])
+    sign(ROOT / "installer" / f"{SLUG}_Setup.exe")
     print(f"\nเสร็จแล้ว: installer/{SLUG}_Setup.exe")
     return 0
 
