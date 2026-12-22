@@ -48,8 +48,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle(APP_NAME)
         self.setAcceptDrops(True)
-        self.resize(1360, 860)
-        self.setMinimumSize(980, 620)
+        self.setMinimumSize(640, 460)       # จอเล็ก/จอแล็ปท็อปที่ตั้ง scale 125–150% ต้องย่อลงได้
+        self._fit_to_screen(1360, 860)
         self.settings = QSettings(SETTINGS_ORG, SETTINGS_APP)
 
         # สถานะเครื่องมือ
@@ -72,8 +72,30 @@ class MainWindow(QMainWindow):
         g = self.settings.value("geometry")
         if g:
             self.restoreGeometry(g)
+            self._clamp_to_screen()
         if files:
             self.open_files(files)
+
+    def _avail(self):
+        scr = self.screen() or QApplication.primaryScreen()
+        return scr.availableGeometry()
+
+    def _fit_to_screen(self, w: int, h: int) -> None:
+        """ขนาดเริ่มต้นไม่เกิน 92% ของพื้นที่จอที่ใช้ได้ (หลัง scale ของ Windows) และอยู่กลางจอ"""
+        a = self._avail()
+        w, h = min(w, int(a.width() * 0.92)), min(h, int(a.height() * 0.92))
+        self.resize(max(w, 640), max(h, 460))
+        self.move(a.x() + (a.width() - self.width()) // 2, a.y() + (a.height() - self.height()) // 2)
+
+    def _clamp_to_screen(self) -> None:
+        """ตำแหน่ง/ขนาดที่จำไว้จากครั้งก่อน อาจใหญ่เกินจอปัจจุบัน (ย้ายจอ/เปลี่ยน scale) → ดึงกลับมาให้พอดี"""
+        if self.isMaximized() or self.isFullScreen():
+            return
+        a = self._avail()
+        w, h = min(self.width(), a.width()), min(self.height(), a.height())
+        x = min(max(self.x(), a.x()), a.right() - w + 1)
+        y = min(max(self.y(), a.y()), a.bottom() - h + 1)
+        self.setGeometry(x, y, w, h)
 
     # ───────────────────────── การตั้งค่า ─────────────────────────
     def _load_text_style(self) -> TextStyle:
