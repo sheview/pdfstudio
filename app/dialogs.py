@@ -999,5 +999,5 @@ def show_about(parent) -> None:
     QMessageBox.about(
         parent,
         tr('เกี่ยวกับ {0}').format((APP_NAME)),
-        tr("<h3>{0} <span style='color:{1};font-weight:400'>v{2}</span></h3><p>โปรแกรมดู แก้ไข รวมไฟล์ และพิมพ์ PDF สำหรับใช้งานภายในองค์กร</p><p><b>{3}</b><br>{4}</p><p style='color:{5}'>สร้างด้วย Python • PySide6 (Qt) • PyMuPDF • ฟอนต์ Noto Sans Thai (SIL Open Font License)</p>").format((APP_NAME), (MUTED), (APP_VERSION), (ORG_NAME), (COPYRIGHT), (MUTED)),
+        tr("<h3>{0} <span style='color:{1};font-weight:400'>v{2}</span></h3><p>โปรแกรมดู แก้ไข รวมไฟล์ และพิมพ์ PDF สำหรับใช้งานภายในองค์กร</p><p><b>{3}</b><br>{4}</p><p style='color:{5}'>สร้างด้วย Python • PySide6 (Qt) • PyMuPDF • ฟอนต์ Prompt (SIL Open Font License)</p>").format((APP_NAME), (MUTED), (APP_VERSION), (ORG_NAME), (COPYRIGHT), (MUTED)),
     )

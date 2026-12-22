@@ -24,7 +24,7 @@ from PySide6.QtGui import (
 )
 
 THAI_FONT_CANDIDATES = [
-    "Noto Sans Thai", "Leelawadee UI", "Tahoma", "Sarabun", "TH Sarabun New", "Angsana New",
+    "Prompt", "Leelawadee UI", "Tahoma", "Sarabun", "TH Sarabun New", "Angsana New",
     "Cordia New", "Loma", "Garuda", "Norasi", "Noto Sans Thai", "Segoe UI",
 ]
 
@@ -49,8 +49,7 @@ class TextStyle:
 
     def qfont(self) -> QFont:
         f = QFont(self.family or default_thai_font())
-        if "Noto Sans" not in (self.family or "Noto Sans Thai") or (self.family or "") == "Noto Sans Thai":
-            f.setFamilies([self.family or default_thai_font(), "Noto Sans"])   # อักษรอังกฤษใช้ Noto Sans
+        f.setFamilies([self.family or default_thai_font(), "Prompt"])
         f.setPointSizeF(self.size)
         f.setBold(self.bold)
         f.setItalic(self.italic)

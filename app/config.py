@@ -9,11 +9,11 @@ from pathlib import Path
 APP_NAME = "Governix PDF"
 APP_VERSION = "1.0.0"
 ORG_NAME = "Governix"
-COPYRIGHT = tr('© 2026 Governix. สงวนลิขสิทธิ์ (All rights reserved)')
+COPYRIGHT = tr('© 2026 Governix สงวนลิขสิทธิ์')
 SETTINGS_ORG = "Governix"
 SETTINGS_APP = "PDFGovernix"
-FONT_FAMILY = "Noto Sans Thai"
-LATIN_FAMILY = "Noto Sans"   # ตัวอักษรอังกฤษ (Noto Sans Thai มีเฉพาะอักษรไทย)
+FONT_FAMILY = "Prompt"
+LATIN_FAMILY = "Prompt"   # Prompt มีทั้งอักษรไทยและละติน
 
 MAX_UNDO = 20          # จำนวนขั้นตอนย้อนกลับสูงสุด
 MAX_RECENT = 10        # จำนวนไฟล์ล่าสุดที่จำไว้

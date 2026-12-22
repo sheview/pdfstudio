@@ -330,6 +330,8 @@ class MainWindow(QMainWindow):
         self.tabs.setDocumentMode(True)
         self.tabs.setTabsClosable(True)
         self.tabs.setMovable(True)
+        self.tabs.setElideMode(Qt.TextElideMode.ElideRight)   # ชื่อไฟล์ยาวให้ตัดท้ายด้วย … ไม่ใช่ถูกตัดสองข้าง
+        self.tabs.tabBar().setExpanding(False)
         self.tabs.tabCloseRequested.connect(self.close_tab)
         self.tabs.currentChanged.connect(self._on_tab_changed)
         self.stack.addWidget(self.tabs)
@@ -425,6 +427,7 @@ class MainWindow(QMainWindow):
         if i < 0:
             return
         self.tabs.setTabText(i, tab.title())
+        self.tabs.setTabToolTip(i, tab.title())
         self.tabs.setTabToolTip(i, tab.model.path or tr('ยังไม่ได้บันทึก'))
         if tab is self.current_tab():
             self._update_window_title()
