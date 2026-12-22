@@ -67,7 +67,7 @@ def _write_diag(app, win, secs: float) -> None:
             f"screen={scr.name()} size={scr.size().width()}x{scr.size().height()} avail={scr.availableGeometry().width()}x{scr.availableGeometry().height()} dpr={scr.devicePixelRatio():.2f} logicalDpi={scr.logicalDotsPerInch():.0f}",
             f"window={win.width()}x{win.height()}",
             f"font={app.font().family()} families={app.font().families()}",
-            f"noto_thai_loaded={'Noto Sans Thai' in fams} noto_loaded={'Noto Sans' in fams}",
+            f"prompt_loaded={'Prompt' in fams}",
         ]
         (d / "startup.log").write_text("\n".join(lines), encoding="utf-8")
     except Exception:
